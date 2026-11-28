@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { initials } from '@/lib/teams'
+import PlayerAvatar from '@/components/room/PlayerAvatar'
 import { formatPoints } from '@/lib/fantasyPoints'
 import { Segmented, cx } from '@/components/ui'
 import { teamLabel, type DraftMember, type DraftPoolPlayer } from '@/lib/draft'
@@ -148,9 +148,7 @@ export default function DraftPool({
               {mode === 'list' ? (
                 <span className="w-5 shrink-0 text-center text-xs font-bold text-slate-400">{i + 1}</span>
               ) : (
-                <div className="w-9 h-9 shrink-0 rounded-full bg-slate-700 text-slate-100 text-xs font-bold flex items-center justify-center" aria-hidden>
-                  {initials(p.player_name)}
-                </div>
+                <PlayerAvatar src={p.image_url ?? null} name={p.player_name} team={p.team} size={36} className="w-9 h-9 rounded-full shrink-0" />
               )}
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-semibold text-white truncate">

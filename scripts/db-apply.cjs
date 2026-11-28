@@ -38,7 +38,10 @@ const ORDER = [
   'draft_admin.sql',
   'draft_teams.sql',
   'draft_waivers.sql',
+  'pool_images.sql',
   'auction_fantasy.sql',
+  'match_day.sql',
+  'push.sql',
   'points_health.sql',
   'realtime_tables.sql',
 ]

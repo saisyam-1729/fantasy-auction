@@ -4,7 +4,12 @@
  *
  *   node scripts/fetch-player-images.cjs                 report only (writes data/player-images.report.json)
  *   node scripts/fetch-player-images.cjs --download      also download matched photos + write data/player-images.json
- *   node scripts/fetch-player-images.cjs --apply         update player_inventory.image_url from data/player-images.json
+ *   node scripts/fetch-player-images.cjs --apply         update image_url from data/player-images.json
+ *
+ * Add `--set ILT20_2026` (or SMAT_2026) for another event's players: their files are
+ * data/player-images.<set>.report.json / .json, the players come from that event's auction
+ * list and draft pool, and --apply updates both player_inventory and draft_pool_players.
+ * A photo already downloaded for another set (same name) is reused, not fetched again.
  *
  * Only photos Wikipedia marks as freely licensed are used (pilicense=free), and each
  * photo's licence and author are saved so /credits can attribute them. A match is
@@ -22,8 +27,12 @@ const { Client } = require('pg')
 const root = path.join(__dirname, '..')
 const dataDir = path.join(root, 'data')
 const outDir = path.join(root, 'public', 'players')
-const REPORT = path.join(dataDir, 'player-images.report.json')
-const MANIFEST = path.join(dataDir, 'player-images.json')
+const argv = process.argv.slice(2)
+const setIdx = argv.indexOf('--set')
+const SET = setIdx >= 0 ? argv[setIdx + 1] : 'IPL'
+const suffix = SET === 'IPL' ? '' : '.' + SET
+const REPORT = path.join(dataDir, `player-images${suffix}.report.json`)
+const MANIFEST = path.join(dataDir, `player-images${suffix}.json`)
 const OVERRIDES = path.join(dataDir, 'player-images.overrides.json')
 const UA = 'IPLAuctionPlayerImages/1.0 (https://github.com/saisyam-1729/fantasy-auction; educational hobby project)'
 const API = 'https://en.wikipedia.org/w/api.php'
@@ -165,7 +174,18 @@ async function findFor(name, overrides) {
 async function report() {
   fs.mkdirSync(dataDir, { recursive: true })
   const overrides = fs.existsSync(OVERRIDES) ? JSON.parse(fs.readFileSync(OVERRIDES, 'utf8')) : {}
-  const players = await withDb(async (c) => (await c.query(`select distinct player_name name, team from player_inventory where inventory_type='IPL' order by 1`)).rows)
+  const players = await withDb(async (c) =>
+    (
+      await c.query(
+        `select name, team from (
+           select player_name name, team from player_inventory where inventory_type=$1
+           union
+           select player_name, team from draft_pool_players where pool=$1
+         ) t order by 1`,
+        [SET]
+      )
+    ).rows
+  )
   const results = []
   let i = 0
   for (const p of players) {
@@ -198,15 +218,17 @@ async function download() {
   for (const r of results.filter((x) => x.status === 'exact')) {
     const ext = (r.thumb.split('?')[0].match(/\.(jpe?g|png|webp)$/i) || [, 'jpg'])[1].toLowerCase().replace('jpeg', 'jpg')
     const file = `${slug(r.name)}.${ext}`
-    const res = await fetch(r.thumb, { headers: { 'User-Agent': UA } })
-    if (!res.ok) {
-      console.log('download failed', r.name, res.status)
-      await sleep(500)
-      continue
+    if (!fs.existsSync(path.join(outDir, file))) {
+      const res = await fetch(r.thumb, { headers: { 'User-Agent': UA } })
+      if (!res.ok) {
+        console.log('download failed', r.name, res.status)
+        await sleep(500)
+        continue
+      }
+      fs.writeFileSync(path.join(outDir, file), Buffer.from(await res.arrayBuffer()))
+      await sleep(250)
     }
-    fs.writeFileSync(path.join(outDir, file), Buffer.from(await res.arrayBuffer()))
     manifest.push({ name: r.name, team: r.team, file: `/players/${file}`, wikipedia: r.title, licence: r.licence, artist: r.artist, source: r.source })
-    await sleep(250)
   }
   fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2))
   console.log(`Downloaded ${manifest.length} photos to public/players and wrote data/player-images.json`)
@@ -218,8 +240,10 @@ async function apply() {
     await c.query('begin')
     let n = 0
     for (const m of manifest) {
-      const r = await c.query(`update player_inventory set image_url=$2 where inventory_type='IPL' and player_name=$1`, [m.name, m.file])
+      const r = await c.query(`update player_inventory set image_url=$3 where inventory_type=$1 and player_name=$2`, [SET, m.name, m.file])
       n += r.rowCount
+      const q = await c.query(`update draft_pool_players set image_url=$3 where pool=$1 and player_name=$2`, [SET, m.name, m.file]).catch(() => ({ rowCount: 0 }))
+      n += q.rowCount
     }
     await c.query('commit')
     console.log(`Updated image_url on ${n} player rows from ${manifest.length} photos`)

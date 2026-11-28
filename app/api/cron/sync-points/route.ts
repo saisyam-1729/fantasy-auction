@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { checkSourceSane, fetchSourceRows, matchPoints, type PoolPlayer } from '@/lib/fantasyPoints'
+import { fetchFixtures } from '@/lib/fixtures'
+import { pushConfigured, sendOnce } from '@/lib/push'
+import { recapMessage, waiverMessage } from '@/lib/pushMessages'
+import { eventForInventory, poolLabel } from '@/lib/events'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -27,7 +31,7 @@ export async function GET(request: NextRequest) {
   }
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false } })
-  const { data: sources, error } = await db.from('fantasy_sources').select('pool, url')
+  const { data: sources, error } = await db.from('fantasy_sources').select('pool, url, fixtures_url')
   if (error) {
     console.error('[sync-points] could not read sources:', error.message)
     return NextResponse.json({ error: error.message }, { status: 500 })
@@ -55,7 +59,33 @@ export async function GET(request: NextRequest) {
       // standings snapshots of auction rooms that use this event's players
       const { error: auctionError } = await db.rpc('snapshot_auction_standings', { p_pool: src.pool })
       if (auctionError) throw new Error('auction snapshot: ' + auctionError.message)
-      const line = { pool: src.pool, rows: rows.length, matched: matched.length, unmatched: unmatched.map((u) => u.name), saved }
+      // upcoming matches (best effort: a fixtures problem must not fail the points update)
+      let fixtures: number | string = 0
+      if (src.fixtures_url) {
+        try {
+          const teams = [...new Set(((pool ?? []) as { team: string }[]).map((p) => p.team))]
+          const found = await fetchFixtures(src.fixtures_url, teams)
+          if (found.length > 0) {
+            const { error: fxError } = await db.rpc('upsert_fixtures', { p_pool: src.pool, p_rows: found })
+            if (fxError) throw new Error(fxError.message)
+          }
+          fixtures = found.length
+        } catch (e) {
+          fixtures = 'failed: ' + (e instanceof Error ? e.message : String(e))
+          console.error('[sync-points] fixtures', src.pool, fixtures)
+        }
+      }
+      // notifications (best effort too): the daily recap and any waiver decisions
+      let pushes: number | string = 0
+      if (pushConfigured()) {
+        try {
+          pushes = await sendDailyPushes(db, src.pool)
+        } catch (e) {
+          pushes = 'failed: ' + (e instanceof Error ? e.message : String(e))
+          console.error('[sync-points] push', src.pool, pushes)
+        }
+      }
+      const line = { pool: src.pool, rows: rows.length, matched: matched.length, unmatched: unmatched.map((u) => u.name), saved, fixtures, pushes }
       console.log('[sync-points]', JSON.stringify(line))
       report.push(line)
     } catch (e) {
@@ -66,4 +96,48 @@ export async function GET(request: NextRequest) {
     }
   }
   return NextResponse.json({ ok: !failed, report }, { status: failed ? 500 : 200 })
+}
+
+type RecapRow = {
+  user_id: string
+  kind: 'draft' | 'auction'
+  room_id: string
+  rank: number
+  prev_rank: number | null
+  points: number
+  prev_points: number | null
+  teams: number
+  day: string
+}
+type WaiverRow = { claim_id: number; user_id: string; status: 'WON' | 'LOST'; note: string | null; room_id: string; room_name: string; add_name: string; drop_name: string }
+
+/** After a successful update: tell each member how they did, and tell teams the result of their waiver claims. */
+async function sendDailyPushes(db: SupabaseClient, pool: string): Promise<number> {
+  let sent = 0
+  const { data: recaps } = await db.rpc('daily_recap_rows', { p_pool: pool })
+  for (const r of (recaps ?? []) as RecapRow[]) {
+    // a first day has nothing to compare with, so say where you stand only when something changed or on later days
+    sent += await sendOnce(
+      db,
+      r.user_id,
+      'recap',
+      `recap:${r.room_id}:${r.day}`,
+      recapMessage({
+        kind: r.kind,
+        roomId: r.room_id,
+        event: r.kind === 'auction' ? (eventForInventory(pool)?.name ?? poolLabel(pool)) + ' auction' : poolLabel(pool),
+        rank: r.rank,
+        prevRank: r.prev_rank,
+        points: Number(r.points),
+        prevPoints: r.prev_points == null ? null : Number(r.prev_points),
+        teams: r.teams,
+      })
+    )
+  }
+  const { data: waivers } = await db.rpc('recent_waiver_results', { p_minutes: 30 })
+  for (const w of (waivers ?? []) as WaiverRow[]) {
+    sent += await sendOnce(db, w.user_id, 'waivers', `waiver:${w.claim_id}`, waiverMessage({ draftId: w.room_id, roomName: w.room_name, status: w.status, addName: w.add_name, dropName: w.drop_name, note: w.note }))
+  }
+  await db.rpc('push_prune')
+  return sent
 }

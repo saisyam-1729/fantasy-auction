@@ -1,10 +1,17 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import ErrorReporter from '@/components/ErrorReporter'
 
 export const metadata: Metadata = {
-  title: 'IPL Auction - Fantasy Cricket',
-  description: 'Real-time fantasy cricket auction platform',
+  title: { default: 'Fantasy Cricket', template: '%s · Fantasy Cricket' },
+  description: 'Drafts, auctions and fantasy leaderboards with your friends.',
+  applicationName: 'Fantasy Cricket',
+  appleWebApp: { capable: true, title: 'Fantasy Cricket', statusBarStyle: 'black-translucent' },
+  icons: { icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/icons/apple-touch-icon.png' },
+}
+
+export const viewport: Viewport = {
+  themeColor: '#020617',
 }
 
 export default function RootLayout({

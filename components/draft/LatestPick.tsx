@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { initials, teamColours } from '@/lib/teams'
+import PlayerAvatar from '@/components/room/PlayerAvatar'
 import { roundOf, teamLabel, type DraftMember, type DraftPick, type DraftPoolPlayer } from '@/lib/draft'
 
 /**
@@ -24,7 +24,6 @@ export default function LatestPick({
 }) {
   const [seenId] = useState(pick.id)
   const fresh = pick.id !== seenId
-  const { bg, fg } = teamColours(player?.team)
   const { round, pickInRound } = roundOf(pick.pick_no, Math.max(teams, 1))
 
   return (
@@ -35,13 +34,13 @@ export default function LatestPick({
         isMine ? 'border-emerald-400 bg-emerald-500/15' : 'border-amber-400 bg-amber-500/10'
       } ${fresh ? 'draft-pop' : ''}`}
     >
-      <div
-        className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-full flex items-center justify-center text-lg sm:text-xl font-black ring-4 ring-white/20"
-        style={{ background: bg, color: fg }}
-        aria-hidden
-      >
-        {player ? initials(player.player_name) : '?'}
-      </div>
+      <PlayerAvatar
+        src={player?.image_url ?? null}
+        name={player?.player_name ?? '?'}
+        team={player?.team}
+        size={64}
+        className="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-full ring-4 ring-white/20"
+      />
       <div className="min-w-0 flex-1">
         <p className={`text-[11px] font-bold uppercase tracking-wider ${isMine ? 'text-emerald-300' : 'text-amber-300'}`}>
           Latest pick · R{round}.{pickInRound} · #{pick.pick_no + 1}

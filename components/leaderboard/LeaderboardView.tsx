@@ -5,6 +5,9 @@ import { createClient } from '@/lib/supabase/client'
 import { Card, cx } from '@/components/ui'
 import { formatPoints, MEDALS, pointsGain, rankMove, type Leaderboard, type LeaderboardRow } from '@/lib/fantasyPoints'
 import { captainTag, teamLabel, type CaptainChoice, type DraftMember } from '@/lib/draft'
+import MatchDayCard from '@/components/matchday/MatchDayCard'
+import DayByDay, { type DailyGains } from '@/components/matchday/DayByDay'
+import type { Fixture } from '@/lib/fixtures'
 
 export type TeamIdentity = Pick<DraftMember, 'username' | 'team_name' | 'team_emoji' | 'team_color'>
 
@@ -261,6 +264,8 @@ export default function LeaderboardView({
   const [captains, setCaptains] = useState<CaptainChoice[]>([])
   const [bonus, setBonus] = useState<Map<string, number>>(new Map())
   const [banked, setBanked] = useState<Map<string, number>>(new Map())
+  const [daily, setDaily] = useState<DailyGains | null>(null)
+  const [fixtures, setFixtures] = useState<Fixture[]>([])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -306,6 +311,33 @@ export default function LeaderboardView({
     }
   }, [supabase, draftId, kind])
 
+  // day-by-day gains and upcoming matches
+  useEffect(() => {
+    let live = true
+    const request = kind === 'auction' ? supabase.rpc('auction_daily_gains', { p_room_id: draftId }) : supabase.rpc('draft_daily_gains', { p_draft_id: draftId })
+    void request.then(({ data }) => {
+      if (live && data) setDaily(data as DailyGains)
+    })
+    return () => {
+      live = false
+    }
+  }, [supabase, draftId, kind])
+
+  useEffect(() => {
+    if (!pool) return
+    let live = true
+    void supabase
+      .from('fixtures')
+      .select('match_id, team_a, team_b, starts_at')
+      .eq('pool', pool)
+      .then(({ data }) => {
+        if (live) setFixtures((data ?? []) as Fixture[])
+      })
+    return () => {
+      live = false
+    }
+  }, [supabase, pool])
+
   useEffect(() => {
     if (!pool) return
     let live = true
@@ -319,5 +351,18 @@ export default function LeaderboardView({
 
   if (error) return <p className="text-red-200 text-sm">{error}</p>
   if (!board) return <p className="text-slate-300 text-sm">Loading leaderboard…</p>
-  return <LeaderboardBoard board={board} currentUserId={currentUserId} sync={sync} now={now} teams={teams} captains={captains} bonus={bonus} banked={banked} />
+  const me = board.rows.find((r) => r.user_id === currentUserId)
+  const labelOf = (row: LeaderboardRow) => {
+    const t = teams.get(row.member_id)
+    return t ? teamLabel(t) : row.username
+  }
+  return (
+    <>
+      <LeaderboardBoard board={board} currentUserId={currentUserId} sync={sync} now={now} teams={teams} captains={captains} bonus={bonus} banked={banked} />
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <MatchDayCard fixtures={fixtures} mine={me ? [{ event: pool ?? '', playerTeams: me.players.map((p) => p.team) }] : []} />
+        {daily && <DayByDay data={daily} members={board.rows.map((r) => ({ id: r.member_id, label: labelOf(r) }))} myMemberId={me?.member_id ?? null} />}
+      </div>
+    </>
+  )
 }

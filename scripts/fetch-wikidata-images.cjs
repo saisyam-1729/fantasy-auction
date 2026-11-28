@@ -12,7 +12,9 @@ const fs = require('fs')
 const path = require('path')
 
 const root = path.join(__dirname, '..')
-const REPORT = path.join(root, 'data', 'player-images.report.json')
+const setIdx = process.argv.indexOf('--set')
+const SET = setIdx >= 0 ? process.argv[setIdx + 1] : 'IPL'
+const REPORT = path.join(root, 'data', `player-images${SET === 'IPL' ? '' : '.' + SET}.report.json`)
 const UA = 'IPLAuctionPlayerImages/1.0 (https://github.com/saisyam-1729/fantasy-auction; educational hobby project)'
 const WD = 'https://www.wikidata.org/w/api.php'
 const COMMONS = 'https://commons.wikimedia.org/w/api.php'

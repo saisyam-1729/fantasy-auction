@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import manifest from '@/data/player-images.json'
+import ipl from '@/data/player-images.json'
+import ilt20 from '@/data/player-images.ILT20_2026.json'
+import smat from '@/data/player-images.SMAT_2026.json'
 
 export const metadata = { title: 'Photo credits - IPL Auction' }
 
@@ -13,7 +15,9 @@ type Credit = {
 }
 
 export default function CreditsPage() {
-  const credits = (manifest as Credit[]).slice().sort((a, b) => a.name.localeCompare(b.name))
+  const byFile = new Map<string, Credit>()
+  for (const c of [...(ipl as Credit[]), ...(ilt20 as Credit[]), ...(smat as Credit[])]) if (!byFile.has(c.file)) byFile.set(c.file, c)
+  const credits = [...byFile.values()].sort((a, b) => a.name.localeCompare(b.name))
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
       <div className="mx-auto max-w-4xl rounded-3xl border border-white/20 bg-white/10 p-5 backdrop-blur-xl sm:p-8">
@@ -21,7 +25,7 @@ export default function CreditsPage() {
         <p className="mt-2 text-sm text-slate-300">
           Player photos come from Wikipedia and Wikimedia Commons and are used under the free licences shown below,
           with thanks to the photographers. Players without a listed photo show their initials. This is an unofficial
-          fan project and is not affiliated with the IPL or any franchise.
+          fan project and is not affiliated with the IPL, ILT20, SMAT or any franchise or board.
         </p>
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-sm">

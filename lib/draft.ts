@@ -48,6 +48,7 @@ export type DraftMember = {
 }
 
 export type DraftPoolPlayer = {
+  image_url?: string | null
   id: number
   sort_no: number
   team: string

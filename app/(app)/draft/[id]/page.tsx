@@ -23,6 +23,7 @@ import {
 import { useSecondsLeft } from '@/hooks/useSecondsLeft'
 import { useTurnSound } from '@/hooks/useTurnSound'
 import { useWakeLock } from '@/hooks/useWakeLock'
+import { notifyTurn } from '@/lib/pushClient'
 
 /** Poll this often only while live updates are down; otherwise a slow safety refresh. */
 const FALLBACK_POLL_MS = 4000
@@ -86,7 +87,7 @@ export default function DraftRoomPage() {
     async (poolKey: string) => {
       const { data: players } = await supabase
         .from('draft_pool_players')
-        .select('id, sort_no, team, player_name, role, captain, notes')
+        .select('id, sort_no, team, player_name, role, captain, notes, image_url')
         .eq('pool', poolKey)
         .order('sort_no')
         .limit(2000)
@@ -169,7 +170,10 @@ export default function DraftRoomPage() {
     autoAsked.current = picks.length
     const pickNo = picks.length
     const t = window.setTimeout(() => {
-      void supabase.rpc('draft_auto_pick', { p_draft_id: id, p_pick_no: pickNo }).then(() => refresh())
+      void supabase.rpc('draft_auto_pick', { p_draft_id: id, p_pick_no: pickNo }).then(({ data }) => {
+        if (data) notifyTurn(id) // a pick was made for the team that ran out of time
+        return refresh()
+      })
     }, 300 + Math.random() * 1500)
     return () => window.clearTimeout(t)
   }, [secondsLeft, room, picks.length, supabase, id, refresh])
@@ -265,7 +269,10 @@ export default function DraftRoomPage() {
       sound={sound}
       actions={{
         spin: () => void call('draft_spin_wheel', { p_draft_id: id }),
-        start: () => void call('draft_start', { p_draft_id: id }, 'The draft has started'),
+        start: () =>
+          void call('draft_start', { p_draft_id: id }, 'The draft has started').then((ok) => {
+            if (ok) notifyTurn(id)
+          }),
         resetOrder: () => void call('draft_reset_order', { p_draft_id: id }, 'Order cleared'),
         removeMember: (m) =>
           void call('draft_remove_member', { p_draft_id: id, p_member_id: m.id }).then((ok) => {
@@ -273,7 +280,9 @@ export default function DraftRoomPage() {
           }),
         pick: (player) => {
           const forWhom = onClock && me && onClock.id !== me.id ? ` for ${teamLabel(onClock)}` : ''
-          void call('draft_make_pick', { p_draft_id: id, p_player_id: player.id, p_pick_no: picks.length }, `Picked ${player.player_name}${forWhom}`)
+          void call('draft_make_pick', { p_draft_id: id, p_player_id: player.id, p_pick_no: picks.length }, `Picked ${player.player_name}${forWhom}`).then((ok) => {
+            if (ok) notifyTurn(id)
+          })
         },
         undo: () => void call('draft_undo_pick', { p_draft_id: id }, 'Last pick undone'),
         deleteDraft: () =>

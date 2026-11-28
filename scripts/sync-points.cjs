@@ -12,6 +12,7 @@ const path = require('path')
 const { Client } = require('pg')
 const jiti = require('jiti')(__filename)
 const { checkSourceSane, fetchSourceRows, matchPoints } = jiti('../lib/fantasyPoints.ts')
+const { fetchFixtures } = jiti('../lib/fixtures.ts')
 
 const root = path.join(__dirname, '..')
 const url = fs.readFileSync(path.join(root, '.env.local'), 'utf8').match(/^SUPABASE_DB_URL=(.*)$/m)[1].trim().replace(/^["']|["']$/g, '')
@@ -21,7 +22,7 @@ const dry = process.argv.includes('--dry')
   const c = new Client({ connectionString: url, ssl: { rejectUnauthorized: false } })
   await c.connect()
   try {
-    for (const src of (await c.query('select pool, url from fantasy_sources order by pool')).rows) {
+    for (const src of (await c.query('select pool, url, fixtures_url from fantasy_sources order by pool')).rows) {
       const source = await fetchSourceRows(src.url)
       const last = (await c.query('select source_rows from points_sync_log where pool=$1 order by ran_at desc limit 1', [src.pool])).rows[0]
       const total = Number((await c.query('select coalesce(sum(points),0) t from player_points where pool=$1', [src.pool])).rows[0].t)
@@ -40,6 +41,15 @@ const dry = process.argv.includes('--dry')
       console.log('  saved', JSON.stringify(r.rows[0].r))
       const snap = await c.query('select public.snapshot_auction_standings($1) n', [src.pool])
       console.log('  auction rooms snapshotted:', snap.rows[0].n)
+      if (src.fixtures_url) {
+        try {
+          const found = await fetchFixtures(src.fixtures_url, [...new Set(pool.map((p) => p.team))])
+          if (found.length) await c.query('select public.upsert_fixtures($1,$2::jsonb)', [src.pool, JSON.stringify(found)])
+          console.log('  fixtures stored:', found.length)
+        } catch (e) {
+          console.log('  fixtures failed:', String(e.message || e))
+        }
+      }
     }
   } finally {
     await c.end()

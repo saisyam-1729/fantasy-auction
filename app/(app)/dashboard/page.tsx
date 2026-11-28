@@ -9,6 +9,10 @@ import { MEDALS, formatPoints, pointsGain, rankMove, type Leaderboard } from '@/
 import { teamLabel, type DraftStatus } from '@/lib/draft'
 import { buildRecap, type Recap } from '@/lib/recap'
 import RecapCard from '@/components/recap/RecapCard'
+import GettingStarted from '@/components/onboarding/GettingStarted'
+import NotificationSettings from '@/components/settings/NotificationSettings'
+import MatchDayCard, { type MyPlayersForEvent } from '@/components/matchday/MatchDayCard'
+import type { Fixture } from '@/lib/fixtures'
 import { useRouter } from 'next/navigation'
 
 type RoomItem = {
@@ -38,6 +42,8 @@ export default function HomePage() {
   const [rooms, setRooms] = useState<RoomItem[] | null>(null)
   const [standings, setStandings] = useState<Standing[] | null>(null)
   const [recaps, setRecaps] = useState<RecapItem[]>([])
+  const [fixtures, setFixtures] = useState<Fixture[]>([])
+  const [mine, setMine] = useState<MyPlayersForEvent[]>([])
 
   useEffect(() => {
     let live = true
@@ -92,6 +98,10 @@ export default function HomePage() {
       }
       const standing: Standing[] = []
       const recapItems: RecapItem[] = []
+      const myPlayers: MyPlayersForEvent[] = []
+      const fx = await supabase.from('fixtures').select('match_id, team_a, team_b, starts_at').order('starts_at').limit(40)
+      if (!live) return
+      setFixtures((fx.data ?? []) as Fixture[])
       for (const { d, board } of boards) {
         const me = board?.rows.find((r) => r.user_id === user.id)
         if (!board || !me) continue
@@ -106,6 +116,7 @@ export default function HomePage() {
           move: rankMove(me),
           gain: pointsGain(me),
         })
+        myPlayers.push({ event: poolLabel(d.pool), playerTeams: me.players.map((p) => p.team) })
         const recap = buildRecap(board, user.id, label)
         if (recap) recapItems.push({ draftId: d.id, href: `/leaderboard/${d.id}`, event: poolLabel(d.pool), recap, accent: identity.get(me.member_id)?.team_color ?? undefined })
       }
@@ -125,11 +136,13 @@ export default function HomePage() {
           move: rankMove(me),
           gain: pointsGain(me),
         })
+        myPlayers.push({ event: event + ' auction', playerTeams: me.players.map((p) => p.team) })
         const recap = buildRecap(board, user.id)
         if (recap) recapItems.push({ draftId: r.id, href: `/leaderboard/auction/${r.id}`, event: event + ' auction', recap, accent: undefined })
       }
       setStandings(standing)
       setRecaps(recapItems)
+      setMine(myPlayers)
     })()
     return () => {
       live = false
@@ -152,6 +165,8 @@ export default function HomePage() {
           </>
         }
       />
+
+      {rooms != null && rooms.length === 0 && <GettingStarted />}
 
       {recaps.length > 0 && (
         <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -193,6 +208,8 @@ export default function HomePage() {
         </Card>
 
         <div className="space-y-4">
+          <MatchDayCard fixtures={fixtures} mine={mine} />
+
           <Card as="section">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Standings</h2>
@@ -234,6 +251,8 @@ export default function HomePage() {
               </ul>
             )}
           </Card>
+
+          <NotificationSettings />
 
           <Card as="section">
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Events</h2>

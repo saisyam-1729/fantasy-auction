@@ -294,6 +294,15 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
               </div>
             )}
             {lobby.reason && <p className="mt-3 text-center text-sm text-slate-300">{lobby.reason}</p>}
+            <details className="mt-4 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
+              <summary className="cursor-pointer font-semibold text-slate-200">How a draft works</summary>
+              <ul className="mt-2 list-disc space-y-1 pl-4">
+                <li>The host spins the wheel to set the order, then starts the draft.</li>
+                <li>You take turns picking from one shared pool, snaking back and forth.</li>
+                <li>Tap ☆ to build a private wishlist before your turn.</li>
+                <li>After the matches, your team’s players earn points on the leaderboard.</li>
+              </ul>
+            </details>
             {!lobby.reason && !isHost && <p className="mt-3 text-center text-sm text-slate-300">Order is set. Waiting for the host to start.</p>}
           </Card>
 
