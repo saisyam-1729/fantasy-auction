@@ -10,6 +10,8 @@ import TeamEditor from '@/components/draft/TeamEditor'
 import CaptainPanel from '@/components/draft/CaptainPanel'
 import WaiverPanel from '@/components/draft/WaiverPanel'
 import RulesEditor from '@/components/draft/RulesEditor'
+import TradesPanel from '@/components/draft/TradesPanel'
+import FeedPanel from '@/components/draft/FeedPanel'
 import { describeRules, formFromRules, hasRules, ruleViolation, rulesFromForm, stillNeeds, type RulesForm } from '@/lib/squadRules'
 import { Badge, Button, Card, PageHeader, Segmented, cx } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
@@ -25,6 +27,8 @@ import {
   upcomingPicks,
   type CaptainChoice,
   type WaiverClaim,
+  type DraftTrade,
+  type FeedItem,
   type DraftMember,
   type DraftPick,
   type DraftPoolPlayer,
@@ -48,6 +52,11 @@ export type DraftActions = {
   setWaiversEnabled: (on: boolean) => void
   runWaivers: () => void
   setRules: (rules: import('@/lib/squadRules').SquadRules) => void
+  setTradesEnabled: (on: boolean) => void
+  proposeTrade: (give: number, get: number) => void
+  respondTrade: (tradeId: number, accept: boolean) => void
+  cancelTrade: (tradeId: number) => void
+  react: (activityId: number, emoji: string) => void
   replacePick: (pickNo: number, playerId: number) => void
   addPlayer: (team: string, name: string, role: string | null) => void
   resetPoints: () => void
@@ -74,6 +83,10 @@ export type DraftRoomViewProps = {
   captains?: CaptainChoice[]
   /** Waiver claims I may see (mine, plus everyone's granted ones). */
   waivers?: WaiverClaim[]
+  /** Trades I may see: mine (any status) plus everyone's accepted ones. */
+  trades?: DraftTrade[]
+  /** The activity feed, newest first; left out where it is not loaded (then the plain pick log shows). */
+  feed?: FeedItem[]
 }
 
 type Tab = 'pool' | 'teams' | 'log'
@@ -86,10 +99,10 @@ type Tab = 'pool' | 'teams' | 'log'
  * Laptop (lg): the pool sits beside the teams; Teams and Picks share the right side.
  * Wide (2xl): pool, teams and the pick feed are all visible at once.
  */
-export default function DraftRoomView({ room, members, picks, pool, userId, busy, notice, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [] }: DraftRoomViewProps) {
+export default function DraftRoomView({ room, members, picks, pool, userId, busy, notice, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [], trades = [], feed }: DraftRoomViewProps) {
   const [tab, setTab] = useState<Tab>('pool')
   const [rightTab, setRightTab] = useState<'teams' | 'log'>('teams')
-  const [panel, setPanel] = useState<'team' | 'captains' | 'waivers' | null>(null)
+  const [panel, setPanel] = useState<'team' | 'captains' | 'waivers' | 'trades' | null>(null)
   const [rulesDraft, setRulesDraft] = useState<RulesForm | null>(null)
   const [rulesError, setRulesError] = useState('')
 
@@ -167,6 +180,11 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
               🔄 Waivers
             </Button>
           )}
+          {me && room.trades_enabled && room.status === 'DONE' && (
+            <Button size="sm" onClick={() => setPanel(panel === 'trades' ? null : 'trades')} aria-expanded={panel === 'trades'}>
+              🔁 Trades{trades.some((t) => t.status === 'PENDING' && t.to_member === me.id) ? ' •' : ''}
+            </Button>
+          )}
           {sound && room.status !== 'DONE' && (
             <Button size="sm" onClick={sound.toggle} aria-pressed={sound.enabled} title="Play a sound when it is your turn">
               {sound.enabled ? '🔔 Sound on' : '🔕 Sound off'}
@@ -232,6 +250,24 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
               onSave={(adds, drops) => actions.saveClaims(adds, drops)}
             />
           </>
+        ) : panel === 'trades' ? (
+          <>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Trades</h2>
+            <TradesPanel
+              key={me.id + trades.filter((t) => t.status === 'PENDING').length}
+              me={me}
+              members={members}
+              picks={picks}
+              playersById={playersById}
+              trades={trades}
+              rules={rules}
+              picksEach={room.picks_per_team}
+              busy={busy}
+              onPropose={actions.proposeTrade}
+              onRespond={actions.respondTrade}
+              onCancel={actions.cancelTrade}
+            />
+          </>
         ) : (
           <>
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Captains</h2>
@@ -266,6 +302,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
         resetPoints: actions.resetPoints,
         setCaptainsEnabled: actions.setCaptainsEnabled,
         setWaiversEnabled: actions.setWaiversEnabled,
+        setTradesEnabled: actions.setTradesEnabled,
         runWaivers: actions.runWaivers,
       }}
     />
@@ -519,7 +556,9 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
     </div>
   )
 
-  const logPanel = (
+  const logPanel = feed ? (
+    <FeedPanel items={feed} members={members} playersById={playersById} canReact={Boolean(me)} onReact={actions.react} />
+  ) : (
     <ol className="divide-y divide-slate-700/70">
       {picks.length === 0 && <li className="py-4 text-center text-sm text-slate-400">No picks yet.</li>}
       {[...picks].reverse().map((p) => {
@@ -569,7 +608,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
         options={[
           ['pool', 'Pool'],
           ['teams', 'Teams'],
-          ['log', `Picks (${picks.length})`],
+          ['log', feed ? 'Activity' : `Picks (${picks.length})`],
         ]}
       />
 
@@ -587,7 +626,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
             onChange={setRightTab}
             options={[
               ['teams', 'Teams'],
-              ['log', `Picks (${picks.length})`],
+              ['log', feed ? 'Activity' : `Picks (${picks.length})`],
             ]}
           />
           <div className="2xl:grid 2xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] 2xl:gap-4">
@@ -596,7 +635,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
               {teamsPanel}
             </Card>
             <Card className={cx(tab === 'log' ? '' : 'hidden', rightTab === 'log' ? 'lg:block' : 'lg:hidden', '2xl:block 2xl:self-start 2xl:sticky 2xl:top-20')}>
-              <h2 className="mb-2 hidden 2xl:block text-sm font-semibold uppercase tracking-wide text-slate-400">Picks ({picks.length})</h2>
+              <h2 className="mb-2 hidden 2xl:block text-sm font-semibold uppercase tracking-wide text-slate-400">{feed ? 'Activity' : `Picks (${picks.length})`}</h2>
               <div className="2xl:max-h-[calc(100vh-9rem)] 2xl:overflow-y-auto">{logPanel}</div>
             </Card>
           </div>

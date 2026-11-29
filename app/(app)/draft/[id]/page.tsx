@@ -19,11 +19,13 @@ import {
   type DraftPoolPlayer,
   type DraftRoom,
   type WaiverClaim,
+  type DraftTrade,
+  type FeedItem,
 } from '@/lib/draft'
 import { useSecondsLeft } from '@/hooks/useSecondsLeft'
 import { useTurnSound } from '@/hooks/useTurnSound'
 import { useWakeLock } from '@/hooks/useWakeLock'
-import { notifyTurn } from '@/lib/pushClient'
+import { notifyTrade, notifyTurn } from '@/lib/pushClient'
 
 /** Poll this often only while live updates are down; otherwise a slow safety refresh. */
 const FALLBACK_POLL_MS = 4000
@@ -40,6 +42,8 @@ export default function DraftRoomPage() {
   const [picks, setPicks] = useState<DraftPick[]>([])
   const [captains, setCaptains] = useState<CaptainChoice[]>([])
   const [waivers, setWaivers] = useState<WaiverClaim[]>([])
+  const [trades, setTrades] = useState<DraftTrade[]>([])
+  const [feed, setFeed] = useState<FeedItem[]>([])
   const [pool, setPool] = useState<DraftPoolPlayer[]>([])
   const [loadError, setLoadError] = useState('')
   const [loaded, setLoaded] = useState(false)
@@ -54,12 +58,14 @@ export default function DraftRoomPage() {
   }, [])
 
   const refresh = useCallback(async () => {
-    const [r, m, p, cp, wv] = await Promise.all([
+    const [r, m, p, cp, wv, tr, fd] = await Promise.all([
       supabase.from('draft_rooms').select('*').eq('id', id).maybeSingle(),
       supabase.from('draft_members').select('*').eq('draft_id', id),
       supabase.from('draft_picks').select('*').eq('draft_id', id).order('pick_no'),
       supabase.from('draft_captains').select('member_id, captain_id, vice_id, pending_captain_id, pending_vice_id, draft_members!inner(draft_id)').eq('draft_members.draft_id', id),
       supabase.from('draft_waiver_claims').select('id, draft_id, member_id, add_player_id, drop_player_id, rank, status, note, processed_at').eq('draft_id', id).order('rank'),
+      supabase.from('draft_trades').select('id, draft_id, from_member, to_member, give_player, get_player, status, note, created_at, decided_at').eq('draft_id', id).order('id', { ascending: false }),
+      supabase.rpc('draft_feed', { p_draft_id: id, p_limit: 150 }),
     ])
     if (r.error || !r.data) {
       setLoadError(r.error?.message ?? 'This draft does not exist, or you are not in it.')
@@ -71,6 +77,8 @@ export default function DraftRoomPage() {
     setPicks((p.data ?? []) as DraftPick[])
     const num = (v: unknown) => (v == null ? null : Number(v))
     setWaivers(((wv.data ?? []) as WaiverClaim[]).map((w) => ({ ...w, add_player_id: Number(w.add_player_id), drop_player_id: Number(w.drop_player_id) })))
+    setTrades(((tr.data ?? []) as DraftTrade[]).map((t) => ({ ...t, id: Number(t.id), give_player: Number(t.give_player), get_player: Number(t.get_player) })))
+    if (!fd.error) setFeed(((fd.data ?? []) as FeedItem[]).map((f) => ({ ...f, id: Number(f.id) })))
     setCaptains(
       ((cp.data ?? []) as Record<string, unknown>[]).map((c) => ({
         member_id: String(c.member_id),
@@ -130,6 +138,9 @@ export default function DraftRoomPage() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_rooms', filter: `id=eq.${id}` }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_members', filter: `draft_id=eq.${id}` }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_picks', filter: `draft_id=eq.${id}` }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_activity', filter: `draft_id=eq.${id}` }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_reactions', filter: `draft_id=eq.${id}` }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'draft_trades', filter: `draft_id=eq.${id}` }, onChange)
       .subscribe((status) => {
         const up = status === 'SUBSCRIBED'
         // Catch up every time the channel (re)joins: anything that happened while it
@@ -265,6 +276,8 @@ export default function DraftRoomPage() {
       points={points}
       captains={captains}
       waivers={waivers}
+      trades={trades}
+      feed={feed}
       secondsLeft={secondsLeft}
       sound={sound}
       actions={{
@@ -309,6 +322,31 @@ export default function DraftRoomPage() {
             void refresh()
           }),
         setRules: (rules) => void call('draft_set_rules', { p_draft_id: id, p_rules: rules }, 'Squad rules saved'),
+        setTradesEnabled: (on) => void call('draft_set_trades_enabled', { p_draft_id: id, p_on: on }, on ? 'Trades are on' : 'Trades are off'),
+        proposeTrade: (give, get) =>
+          void supabase.rpc('draft_propose_trade', { p_draft_id: id, p_give: give, p_get: get }).then(({ data, error }) => {
+            if (error) flash(error.message, true)
+            else {
+              flash('Trade proposed')
+              notifyTrade(Number(data), 'proposed')
+            }
+            void refresh()
+          }),
+        respondTrade: (tradeId, accept) =>
+          void supabase.rpc('draft_respond_trade', { p_trade_id: tradeId, p_accept: accept }).then(({ data, error }) => {
+            if (error) flash(error.message, true)
+            else {
+              flash(data === 'ACCEPTED' ? 'Trade done' : data === 'REJECTED' ? 'Trade rejected' : `Trade ${String(data).toLowerCase()}`, data === 'CANCELLED')
+              notifyTrade(tradeId, 'answered')
+            }
+            void refresh()
+          }),
+        cancelTrade: (tradeId) => void call('draft_cancel_trade', { p_trade_id: tradeId }, 'Proposal cancelled'),
+        react: (activityId, emoji) =>
+          void supabase.rpc('draft_react', { p_activity_id: activityId, p_emoji: emoji }).then(({ error }) => {
+            if (error) flash(error.message, true)
+            void refresh()
+          }),
         setCaptainsEnabled: (on) => void call('draft_set_captains_enabled', { p_draft_id: id, p_on: on }, on ? 'Captains are on' : 'Captains are off'),
         replacePick: (pickNo, playerId) =>
           void call('draft_host_replace_pick', { p_draft_id: id, p_pick_no: pickNo, p_player_id: playerId }, `Pick #${pickNo + 1} changed`),

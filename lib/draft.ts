@@ -31,6 +31,8 @@ export type DraftRoom = {
   captains_enabled?: boolean
   /** Whether finished-draft free agency (waivers) is on. */
   waivers_enabled?: boolean
+  /** Whether trades between teams are on (finished drafts). */
+  trades_enabled?: boolean
   /** Squad rules (see lib/squadRules.ts); empty when there are none. */
   squad_rules?: import('@/lib/squadRules').SquadRules
 }
@@ -220,3 +222,29 @@ export type WaiverClaim = {
   note: string | null
   processed_at: string | null
 }
+
+export type DraftTrade = {
+  id: number
+  draft_id: string
+  from_member: string
+  to_member: string
+  give_player: number
+  get_player: number
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'EXPIRED'
+  note: string | null
+  created_at: string
+  decided_at: string | null
+}
+
+export type FeedKind = 'started' | 'pick' | 'swap' | 'trade' | 'finished'
+export type FeedItem = {
+  id: number
+  kind: FeedKind
+  payload: Record<string, unknown>
+  created_at: string
+  /** emoji -> how many members reacted with it */
+  reactions: Record<string, number>
+  /** the emoji I reacted with */
+  mine: string[]
+}
+export const REACTION_EMOJI = ['🔥', '😂', '👏', '😬', '🤔', '💀']
