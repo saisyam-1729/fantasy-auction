@@ -106,6 +106,16 @@ test('a full draft: create, invite, wheel, snake picks, leaderboard, waivers, de
     await expect(b.page.getByText('🦅 Bee Hive').first()).toBeVisible()
     await b.page.goBack()
 
+    // ---- the activity feed: picks are listed, and reactions show up live on every screen
+    await expect(host.page.getByRole('tab', { name: 'Activity' })).toBeVisible()
+    await host.page.getByRole('tab', { name: 'Activity' }).click()
+    await expect(host.page.getByText(/picked /).first()).toBeVisible()
+    await host.page.getByLabel('Add a reaction').first().click()
+    await host.page.getByRole('button', { name: 'React 🔥' }).first().click()
+    await expect(host.page.getByRole('button', { name: /🔥 1/ }).first()).toBeVisible()
+    await b.page.getByRole('tab', { name: 'Activity' }).click()
+    await expect(b.page.getByRole('button', { name: /🔥 1/ }).first()).toBeVisible({ timeout: 30_000 })
+
     // ---- waivers: the host switches them on, a member files a claim, the host runs it
     await host.page.getByText('Host tools').click()
     await host.page.getByRole('button', { name: 'Switch waivers on' }).click()
@@ -132,6 +142,51 @@ test('a full draft: create, invite, wheel, snake picks, leaderboard, waivers, de
       )
     )
     expect(won).toBe(1)
+
+    // ---- trades: the host switches them on, one team offers a swap, the other accepts
+    await host.page.getByRole('button', { name: 'Switch trades on' }).click()
+    await expect(host.page.getByText('Trades are on')).toBeVisible()
+    await expect(b.page.getByRole('button', { name: /Trades/ })).toBeVisible({ timeout: 30_000 })
+    await b.page.getByRole('button', { name: /Trades/ }).click()
+    await b.page.getByLabel('Player to give').selectOption({ index: 1 })
+    await b.page.getByLabel('Team to trade with').selectOption({ label: c.user.username })
+    await b.page.getByLabel('Player to get').selectOption({ index: 1 })
+    await b.page.getByRole('button', { name: 'Send proposal' }).click()
+    await expect(b.page.getByText('Trade proposed')).toBeVisible()
+    await expect(c.page.getByRole('button', { name: /Trades/ })).toBeVisible({ timeout: 30_000 })
+    await c.page.getByRole('button', { name: /Trades/ }).click()
+    await c.page.getByRole('button', { name: 'Accept' }).click()
+    await expect(c.page.getByText('Trade done')).toBeVisible()
+    const traded = await withDb(async (db) =>
+      Number((await db.query(`select count(*)::int n from draft_trades t join draft_rooms d on d.id = t.draft_id where d.room_code = $1 and t.status = 'ACCEPTED'`, [code])).rows[0].n)
+    )
+    expect(traded).toBe(1)
+    await expect(host.page.getByText(/traded .* to .* for /).first()).toBeVisible({ timeout: 30_000 })
+
+    // ---- a season league: the host starts one and adds this draft, the others join by invite
+    await host.page.goto('/leagues')
+    await host.page.getByLabel('Name', { exact: true }).fill(name)
+    await host.page.getByRole('button', { name: 'Create league' }).click()
+    await host.page.waitForURL('**/leagues/*')
+    const lmono = host.page.locator('.font-mono')
+    const lcode = (await lmono.nth(0).textContent())!.trim()
+    const lkey = (await lmono.nth(1).textContent())!.trim()
+    const value = await host.page.getByLabel('Room to add').locator('option', { hasText: name }).first().getAttribute('value')
+    await host.page.getByLabel('Room to add').selectOption(value!)
+    await host.page.getByRole('button', { name: 'Add to league' }).click()
+    await expect(host.page.getByText('Room added')).toBeVisible()
+    for (const p of [b, c]) {
+      await p.page.goto(`/leagues#code=${encodeURIComponent(lcode)}&key=${lkey}`)
+      await p.page.waitForURL('**/leagues/*')
+    }
+    await host.page.reload()
+    await expect(host.page.locator('tbody tr')).toHaveCount(TEAMS)
+    await expect(host.page.getByText('Champion')).toBeVisible()
+    await host.page.getByRole('button', { name: 'Delete league' }).click()
+    await host.page.getByRole('button', { name: 'Delete for everyone' }).click()
+    await host.page.waitForURL('**/leagues')
+    await host.page.goto(draftUrl)
+    await host.page.getByText('Host tools').click()
 
     // ---- the host deletes the draft
     await host.page.getByRole('button', { name: 'Delete draft' }).click()

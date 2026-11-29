@@ -77,12 +77,55 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
     ),
   },
   {
+    id: 'rules',
+    title: 'Squad rules',
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>The host can set rules when making a draft, such as at least one wicketkeeper, or at most 4 players from one real team. They can be changed in the lobby and lock when the draft starts.</li>
+        <li>You can’t make a pick that would leave your squad unable to meet the minimums with the picks it has left. Blocked players show why.</li>
+        <li>Rules also apply to waiver swaps and trades.</li>
+      </ul>
+    ),
+  },
+  {
+    id: 'trades',
+    title: 'Trades',
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>After a draft, if the host switches trades on, tap Trades, pick one of your players and one of another team’s, and send the offer.</li>
+        <li>They have 7 days to accept or reject. You can cancel while it waits, and keep up to 3 offers open.</li>
+        <li>Each team keeps what its departing player scored; the new player counts from the swap. A traded Captain is cleared.</li>
+      </ul>
+    ),
+  },
+  {
+    id: 'feed',
+    title: 'Activity and reactions',
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>The Activity tab in a draft lists every pick, swap and trade as it happens.</li>
+        <li>Tap ＋ under an item to react with an emoji (up to 3 each). Tap your reaction again to take it back.</li>
+      </ul>
+    ),
+  },
+  {
+    id: 'leagues',
+    title: 'Leagues',
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>Start a league from Leagues in the top bar and share its invite with your friends.</li>
+        <li>Add the drafts and auctions you played together, across ILT20, SMAT and IPL. In each one, league members are ranked and earn 25, 18, 15, 12, 10 … league points.</li>
+        <li>The table adds them up and the leader is the champion. The owner can freeze a finished competition so its result stays put.</li>
+      </ul>
+    ),
+  },
+  {
     id: 'app',
     title: 'Install the app and get notified',
     body: (
       <ul className="list-disc space-y-1 pl-5">
         <li>On Android or desktop Chrome, use the Install button on Home. On iPhone, open the site in Safari, tap Share, then “Add to Home Screen”.</li>
-        <li>On Home, switch on notifications for “it’s your pick”, the daily recap and waiver results. On iPhone this works only once the app is added to the Home Screen.</li>
+        <li>On Home, switch on notifications for “it’s your pick”, the daily recap, and waiver and trade news. On iPhone this works only once the app is added to the Home Screen.</li>
       </ul>
     ),
   },

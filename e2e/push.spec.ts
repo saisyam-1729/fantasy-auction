@@ -70,7 +70,7 @@ test('notifications: turn on, "your pick" reaches the server chain once per pick
     await pa.getByRole('button', { name: 'Turn on' }).click()
     await expect(pa.getByRole('button', { name: 'Turn off' })).toBeVisible({ timeout: 20_000 })
     await expect(pa.getByLabel(/It’s my pick/)).toBeChecked()
-    await pa.getByLabel(/Waiver results/).uncheck()
+    await pa.getByLabel(/Waivers and trades/).uncheck()
     await expect
       .poll(async () => withDb(async (db) => (await db.query(`select s.prefs from push_subscriptions s join auth.users u on u.id = s.user_id where u.email = $1`, [a.email])).rows[0]?.prefs), { timeout: 10_000 })
       .toEqual({ turn: true, recap: true, waivers: false })
