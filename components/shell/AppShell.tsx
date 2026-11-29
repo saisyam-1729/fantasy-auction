@@ -21,6 +21,7 @@ export function useSession(): Session {
 const NAV = [
   { href: '/dashboard', label: 'Home', icon: '🏠', match: (p: string) => p === '/dashboard' },
   { href: '/events', label: 'Events', icon: '🏏', match: (p: string) => p.startsWith('/events') || p.startsWith('/draft') || p.startsWith('/room') },
+  { href: '/leagues', label: 'Leagues', icon: '🏅', match: (p: string) => p.startsWith('/leagues') },
   { href: '/leaderboard', label: 'Leaderboard', icon: '🏆', match: (p: string) => p.startsWith('/leaderboard') },
   { href: '/help', label: 'Help', icon: '❓', match: (p: string) => p.startsWith('/help') },
 ]

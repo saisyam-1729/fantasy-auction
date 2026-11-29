@@ -42,6 +42,7 @@ const ORDER = [
   'squad_rules.sql',
   'draft_trades.sql',
   'draft_banter.sql',
+  'leagues.sql',
   'auction_fantasy.sql',
   'match_day.sql',
   'push.sql',
