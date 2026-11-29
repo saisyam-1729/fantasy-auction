@@ -31,6 +31,8 @@ export type DraftRoom = {
   captains_enabled?: boolean
   /** Whether finished-draft free agency (waivers) is on. */
   waivers_enabled?: boolean
+  /** Squad rules (see lib/squadRules.ts); empty when there are none. */
+  squad_rules?: import('@/lib/squadRules').SquadRules
 }
 
 export type DraftMember = {

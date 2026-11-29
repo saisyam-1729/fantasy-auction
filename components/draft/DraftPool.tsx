@@ -30,6 +30,7 @@ export default function DraftPool({
   onPick,
   wishlist,
   points,
+  pickCheck,
 }: {
   players: DraftPoolPlayer[]
   /** player id -> member who picked them */
@@ -43,6 +44,8 @@ export default function DraftPool({
   wishlist?: WishlistProps
   /** player id -> fantasy points (after the draft's starting points), when known */
   points?: Map<number, number>
+  /** Why this player can't be picked right now (squad rules), or null. */
+  pickCheck?: (player: DraftPoolPlayer) => string | null
 }) {
   const [mode, setMode] = useState<'all' | 'list'>('all')
   const [query, setQuery] = useState('')
@@ -185,6 +188,10 @@ export default function DraftPool({
               )}
               {owner ? (
                 <span className="text-xs text-slate-300 shrink-0">→ {teamLabel(owner)}</span>
+              ) : canPick && pickCheck?.(p) ? (
+                <span className="shrink-0 max-w-[9rem] text-right text-[11px] leading-tight text-red-300" title={pickCheck(p) ?? undefined}>
+                  ✕ {pickCheck(p)}
+                </span>
               ) : canPick ? (
                 confirming ? (
                   <div className="flex gap-1 shrink-0">

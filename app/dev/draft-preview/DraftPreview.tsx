@@ -45,6 +45,7 @@ export default function DraftPreview({ state, me }: { state: 'lobby' | 'drafting
     pick_seconds: 60,
     captains_enabled: true,
     waivers_enabled: true,
+    squad_rules: { min: { WK: 1, BAT: 2 }, max_per_team: 4 },
   }
   return (
     <DraftRoomView
@@ -61,7 +62,7 @@ export default function DraftPreview({ state, me }: { state: 'lobby' | 'drafting
       waivers={waivers}
       secondsLeft={state === 'drafting' ? 42 : null}
       sound={{ enabled: false, toggle: noop }}
-      actions={{ spin: noop, start: noop, resetOrder: noop, removeMember: noop, pick: noop, undo: noop, deleteDraft: noop, copyInvite: noop, copyTeams: noop, saveTeam: noop, saveCaptains: noop, setCaptainsEnabled: noop, saveClaims: noop, setWaiversEnabled: noop, runWaivers: noop, replacePick: noop, addPlayer: noop, resetPoints: noop }}
+      actions={{ spin: noop, start: noop, resetOrder: noop, removeMember: noop, pick: noop, undo: noop, deleteDraft: noop, copyInvite: noop, copyTeams: noop, saveTeam: noop, saveCaptains: noop, setCaptainsEnabled: noop, saveClaims: noop, setWaiversEnabled: noop, runWaivers: noop, setRules: noop, replacePick: noop, addPlayer: noop, resetPoints: noop }}
     />
   )
 }

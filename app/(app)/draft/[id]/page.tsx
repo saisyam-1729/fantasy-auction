@@ -308,6 +308,7 @@ export default function DraftRoomPage() {
             else flash(`${data ?? 0} swap${data === 1 ? '' : 's'} made`)
             void refresh()
           }),
+        setRules: (rules) => void call('draft_set_rules', { p_draft_id: id, p_rules: rules }, 'Squad rules saved'),
         setCaptainsEnabled: (on) => void call('draft_set_captains_enabled', { p_draft_id: id, p_on: on }, on ? 'Captains are on' : 'Captains are off'),
         replacePick: (pickNo, playerId) =>
           void call('draft_host_replace_pick', { p_draft_id: id, p_pick_no: pickNo, p_player_id: playerId }, `Pick #${pickNo + 1} changed`),

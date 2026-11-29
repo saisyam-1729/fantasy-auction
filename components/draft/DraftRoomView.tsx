@@ -9,6 +9,8 @@ import HostTools from '@/components/draft/HostTools'
 import TeamEditor from '@/components/draft/TeamEditor'
 import CaptainPanel from '@/components/draft/CaptainPanel'
 import WaiverPanel from '@/components/draft/WaiverPanel'
+import RulesEditor from '@/components/draft/RulesEditor'
+import { describeRules, formFromRules, hasRules, ruleViolation, rulesFromForm, stillNeeds, type RulesForm } from '@/lib/squadRules'
 import { Badge, Button, Card, PageHeader, Segmented, cx } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
 import {
@@ -45,6 +47,7 @@ export type DraftActions = {
   saveClaims: (adds: number[], drops: number[]) => void
   setWaiversEnabled: (on: boolean) => void
   runWaivers: () => void
+  setRules: (rules: import('@/lib/squadRules').SquadRules) => void
   replacePick: (pickNo: number, playerId: number) => void
   addPlayer: (team: string, name: string, role: string | null) => void
   resetPoints: () => void
@@ -87,6 +90,8 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
   const [tab, setTab] = useState<Tab>('pool')
   const [rightTab, setRightTab] = useState<'teams' | 'log'>('teams')
   const [panel, setPanel] = useState<'team' | 'captains' | 'waivers' | null>(null)
+  const [rulesDraft, setRulesDraft] = useState<RulesForm | null>(null)
+  const [rulesError, setRulesError] = useState('')
 
   const ordered = useMemo(() => inDraftOrder(members), [members])
   const me = members.find((m) => m.user_id === userId) ?? null
@@ -110,6 +115,11 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
 
   const event = poolLabel(room.pool)
   const lobby = lobbyCheck(members)
+  const rules = room.squad_rules
+  const rulesOn = hasRules(rules)
+  // the squad of whoever is on the clock (a host picks for them), as pool players
+  const clockSquad = onClock ? picks.filter((p) => p.member_id === onClock.id).map((p) => playersById.get(p.player_id)).filter((p): p is DraftPoolPlayer => Boolean(p)) : []
+  const pickCheck = rulesOn && onClock ? (pl: DraftPoolPlayer) => ruleViolation(rules, room.picks_per_team, clockSquad, pl) : undefined
   const { round, pickInRound } = roundOf(pickNo, Math.max(n, 1))
   const next = room.status === 'DRAFTING' ? upcomingPicks(members, pickNo + 1, room.picks_per_team, Math.min(n * 2, 12)) : []
   const myNext = me && !myTurn ? upcomingPicks(members, pickNo + 1, room.picks_per_team, total).findIndex((x) => x.member?.id === me.id) : -1
@@ -329,7 +339,35 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
             <p className="mt-3 text-xs text-slate-400">Removing or leaving clears the order, so the wheel is spun again.</p>
           </Card>
 
-          <Card className="md:col-span-2 xl:col-span-1">
+          <Card>
+            <h2 className="mb-1 text-lg font-bold text-white">Squad rules</h2>
+            {isHost ? (
+              <>
+                <p className="mb-3 text-xs text-slate-400">Optional. Set them before the draft starts; they lock when it does.</p>
+                <RulesEditor value={rulesDraft ?? formFromRules(rules)} onChange={(f) => { setRulesDraft(f); setRulesError('') }} picksEach={room.picks_per_team} />
+                {rulesError && <p className="mt-2 text-xs text-red-300">{rulesError}</p>}
+                <div className="mt-3">
+                  <Button
+                    size="sm"
+                    tone="draft"
+                    disabled={busy || rulesDraft == null}
+                    onClick={() => {
+                      const parsed = rulesFromForm(rulesDraft ?? formFromRules(rules), room.picks_per_team)
+                      if (!parsed.ok) return setRulesError(parsed.error)
+                      actions.setRules(parsed.rules)
+                      setRulesDraft(null)
+                    }}
+                  >
+                    Save rules
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-slate-200">{describeRules(rules)}</p>
+            )}
+          </Card>
+
+          <Card className="md:col-span-2 xl:col-span-3">
             <h2 className="mb-3 text-lg font-bold text-white">Player pool</h2>
             <DraftPool players={pool} pickedBy={pickedBy} canPick={false} pickLabel="" busy={false} onPick={() => {}} wishlist={wishlist} points={points} />
           </Card>
@@ -362,6 +400,12 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
             </span>
           )}
         </div>
+        {rulesOn && (
+          <p className="text-xs text-amber-200">
+            {(myTurn ? 'You still need' : `${teamLabel(onClock)} still needs`) + ': '}
+            {stillNeeds(rules, clockSquad).join(', ') || 'nothing more: the minimums are met'}
+          </p>
+        )}
         <p className="text-xs text-slate-300">
           {myTurn
             ? secondsLeft != null
@@ -410,6 +454,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
       onPick={actions.pick}
       wishlist={wishlist}
       points={points}
+      pickCheck={pickCheck}
     />
   )
 
@@ -512,6 +557,8 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
         )}
         {clock}
       </div>
+
+      {rulesOn && <p className="mb-3 text-xs text-amber-200">Squad rules: {describeRules(rules)}.</p>}
 
       {/* phones and tablets: one panel at a time */}
       <Segmented

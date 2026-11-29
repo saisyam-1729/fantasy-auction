@@ -6,6 +6,8 @@ import { createClient } from '@/lib/supabase/client'
 import { DEFAULT_PICKS_PER_TEAM, DRAFT_MAX_TEAMS, DRAFT_MIN_TEAMS, PICK_TIMER_OPTIONS, type DraftStatus } from '@/lib/draft'
 import type { CricketEvent } from '@/lib/events'
 import { inviteText } from '@/lib/invite'
+import RulesEditor from '@/components/draft/RulesEditor'
+import { EMPTY_RULES_FORM, rulesFromForm, type RulesForm } from '@/lib/squadRules'
 
 type MyDraft = { id: string; room_code: string; name: string; status: DraftStatus; created_at: string }
 type OpenDraft = { id: string; room_code: string; name: string; pool: string; member_count: number; max_members: number }
@@ -30,6 +32,7 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
   const [picksPerTeam, setPicksPerTeam] = useState(String(DEFAULT_PICKS_PER_TEAM))
   const [maxTeams, setMaxTeams] = useState(String(DRAFT_MAX_TEAMS))
   const [pickSeconds, setPickSeconds] = useState('')
+  const [rulesForm, setRulesForm] = useState<RulesForm>(EMPTY_RULES_FORM)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [created, setCreated] = useState<{ id: string; code: string; key: string } | null>(null)
@@ -98,6 +101,11 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
       setMessage(`Maximum teams must be from ${DRAFT_MIN_TEAMS} to ${DRAFT_MAX_TEAMS}.`)
       return
     }
+    const parsedRules = rulesFromForm(rulesForm, picks)
+    if (!parsedRules.ok) {
+      setMessage(parsedRules.error)
+      return
+    }
     setBusy(true)
     setMessage('')
     const { data, error } = await supabase.rpc('create_draft_room', {
@@ -105,6 +113,7 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
       p_picks_per_team: picks,
       p_max_members: teams,
       p_pick_seconds: pickSeconds ? Number(pickSeconds) : null,
+      p_rules: parsedRules.rules,
       p_pool: event.pool,
     })
     setBusy(false)
@@ -252,6 +261,12 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
                 points. Without one, the host can pick for an absent team.
               </p>
             </div>
+            <details className="rounded-xl border border-slate-600 bg-slate-800/30 px-3 py-2">
+              <summary className="cursor-pointer text-sm font-medium text-slate-300">Squad rules (optional)</summary>
+              <div className="mt-3">
+                <RulesEditor value={rulesForm} onChange={setRulesForm} picksEach={Number(picksPerTeam) || 0} />
+              </div>
+            </details>
             <button type="button" onClick={() => void create()} disabled={busy} className={primary}>
               {busy ? 'Creating…' : 'Create draft room'}
             </button>
