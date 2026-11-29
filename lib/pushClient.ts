@@ -73,6 +73,12 @@ export async function disablePush(supabase: SupabaseClient): Promise<void> {
   await sub.unsubscribe()
 }
 
+/** Tell the server a trade was proposed or answered, so it can notify the other team. Best effort. */
+export function notifyTrade(tradeId: number, event: 'proposed' | 'answered'): void {
+  if (!Number.isFinite(tradeId)) return
+  void fetch('/api/push/trade', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tradeId, event }), keepalive: true }).catch(() => {})
+}
+
 /** Tell the server a pick was made, so it can notify whoever is on the clock now. Best effort. */
 export function notifyTurn(draftId: string): void {
   void fetch('/api/push/turn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftId }), keepalive: true }).catch(() => {})

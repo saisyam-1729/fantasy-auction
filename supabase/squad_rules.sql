@@ -176,7 +176,7 @@ BEGIN
     END IF;
   END LOOP;
   IF deficit > remaining THEN
-    RETURN format('That would leave your squad short of: %s', short);
+    RETURN format('That would leave the squad short of: %s', short);
   END IF;
   RETURN NULL;
 END;

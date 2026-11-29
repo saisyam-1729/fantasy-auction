@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recapMessage, turnMessage, waiverMessage } from '@/lib/pushMessages'
+import { recapMessage, tradeMessage, turnMessage, waiverMessage } from '@/lib/pushMessages'
 
 describe('turnMessage', () => {
   it('tells you it is your pick and opens the draft', () => {
@@ -60,5 +60,18 @@ describe('waiverMessage', () => {
     const m = waiverMessage({ draftId: 'd1', roomName: 'Friends', status: 'LOST', addName: 'Tom Banton', dropName: 'Arab Gul', note: 'That player was already taken' })
     expect(m.title).toContain('not granted')
     expect(m.body).toBe('Friends: Tom Banton. That player was already taken')
+  })
+})
+
+describe('tradeMessage', () => {
+  const base = { draftId: 'd1', roomName: 'Friends', fromName: 'Bilal', giveName: 'Rohit', getName: 'Bumrah' }
+  it('tells the other team about an offer', () => {
+    const m = tradeMessage({ ...base, event: 'proposed' })
+    expect(m.body).toBe('Friends: Bilal offers Rohit for your Bumrah.')
+    expect(m.url).toBe('/draft/d1')
+  })
+  it('tells the proposer how it went', () => {
+    expect(tradeMessage({ ...base, event: 'accepted' }).title).toMatch(/accepted/)
+    expect(tradeMessage({ ...base, event: 'rejected' }).body).toMatch(/turned down/)
   })
 })

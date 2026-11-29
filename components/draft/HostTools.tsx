@@ -13,6 +13,7 @@ export type HostActions = {
   setCaptainsEnabled: (on: boolean) => void
   setWaiversEnabled: (on: boolean) => void
   runWaivers: () => void
+  setTradesEnabled: (on: boolean) => void
 }
 
 const ROLES = ['Batter', 'WK-Batter', 'All-rounder', 'Bowler']
@@ -177,6 +178,18 @@ export default function HostTools({
                 </Button>
               )}
             </div>
+          </section>
+        )}
+
+        {room.status === 'DONE' && (
+          <section className="space-y-2">
+            <h3 className="font-semibold text-white">Trades</h3>
+            <p className="text-xs text-slate-400">
+              Let teams swap one player for another team’s player. Both teams must agree, and squad rules still apply.
+            </p>
+            <Button size="sm" tone={room.trades_enabled ? 'danger' : 'draft'} disabled={busy} onClick={() => actions.setTradesEnabled(!room.trades_enabled)}>
+              {room.trades_enabled ? 'Switch trades off' : 'Switch trades on'}
+            </Button>
           </section>
         )}
 

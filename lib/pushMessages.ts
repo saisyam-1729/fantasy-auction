@@ -44,6 +44,16 @@ export function recapMessage(args: {
   }
 }
 
+export function tradeMessage(args: { draftId: string; roomName: string; event: 'proposed' | 'accepted' | 'rejected'; fromName: string; giveName: string; getName: string }): PushPayload {
+  const text =
+    args.event === 'proposed'
+      ? { title: 'Trade offer 🔁', body: `${args.roomName}: ${args.fromName} offers ${args.giveName} for your ${args.getName}.` }
+      : args.event === 'accepted'
+        ? { title: 'Trade accepted ✅', body: `${args.roomName}: your ${args.giveName} for ${args.getName} is done.` }
+        : { title: 'Trade rejected', body: `${args.roomName}: your offer of ${args.giveName} for ${args.getName} was turned down.` }
+  return { ...text, url: `/draft/${args.draftId}`, tag: `trade-${args.draftId}` }
+}
+
 export function waiverMessage(args: { draftId: string; roomName: string; status: 'WON' | 'LOST'; addName: string; dropName: string; note: string | null }): PushPayload {
   const won = args.status === 'WON'
   return {

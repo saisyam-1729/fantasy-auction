@@ -72,7 +72,7 @@ export function ruleViolation(rules: SquadRules | null | undefined, picksEach: n
       short.push(`${min - have} ${ROLE_LABEL[code]}`)
     }
   }
-  return deficit > remaining ? `That would leave your squad short of: ${short.join(', ')}` : null
+  return deficit > remaining ? `That would leave the squad short of: ${short.join(', ')}` : null
 }
 
 /** What a squad still needs to reach the minimums, e.g. ["1 wicketkeeper", "2 bowlers"]. */

@@ -20,7 +20,7 @@ type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{
 const KINDS: { key: keyof PushPrefs; label: string; hint: string }[] = [
   { key: 'turn', label: 'It’s my pick', hint: 'When you’re on the clock in a draft' },
   { key: 'recap', label: 'Daily recap', hint: 'Your rank and points after each nightly update' },
-  { key: 'waivers', label: 'Waiver results', hint: 'Whether your claim was granted' },
+  { key: 'waivers', label: 'Waivers and trades', hint: 'Waiver results and trade offers' },
 ]
 
 /** Home card: install the app, turn notifications on or off for this device, and choose which ones. */

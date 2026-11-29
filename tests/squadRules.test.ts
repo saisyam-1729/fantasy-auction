@@ -26,13 +26,13 @@ describe('ruleViolation', () => {
 
   it('refuses a pick that makes the minimums unreachable', () => {
     const squad = [p('All-rounder', 'A'), p('Bowler', 'B')]
-    expect(ruleViolation(rules, 4, squad, p('Bowler', 'C'))).toBe('That would leave your squad short of: 1 wicketkeeper, 1 batter')
+    expect(ruleViolation(rules, 4, squad, p('Bowler', 'C'))).toBe('That would leave the squad short of: 1 wicketkeeper, 1 batter')
     expect(ruleViolation(rules, 4, squad, p('Wicketkeeper', 'C'))).toBeNull()
   })
 
   it('treats a player with no role as filling no need', () => {
     const squad = [p('All-rounder'), p('Bowler', 'B'), p('Wicketkeeper', 'C')]
-    expect(ruleViolation(rules, 4, squad, p(null, 'D'))).toBe('That would leave your squad short of: 1 batter')
+    expect(ruleViolation(rules, 4, squad, p(null, 'D'))).toBe('That would leave the squad short of: 1 batter')
   })
 
   it('caps players from one real team', () => {
