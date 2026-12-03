@@ -1,4 +1,13 @@
 @import "tailwindcss";
+
+/* The page background is dark everywhere, so nothing white shows at the sides of a phone
+   (landscape notch margins, overscroll bounce, or a sliver of sideways scroll). */
+html,
+body {
+  background-color: #020617;
+  color-scheme: dark;
+  overflow-x: clip;
+}
 /* Visible keyboard focus everywhere */
 :focus-visible {
   outline: 2px solid #facc15;

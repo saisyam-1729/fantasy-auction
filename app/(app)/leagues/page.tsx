@@ -70,7 +70,7 @@ export default function LeaguesPage() {
 
   return (
     <div>
-      <PageHeader title="Leagues" subtitle="A running total for your group across drafts and auctions: ILT20, SMAT, IPL and more. Whoever leads is the champion." />
+      <PageHeader title="Leagues" subtitle="Running totals for your group across drafts and auctions." />
       {message && <div className="mb-4 max-w-2xl rounded-xl border border-red-500/50 bg-red-500/20 p-3 text-sm text-red-100">{message}</div>}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -79,7 +79,7 @@ export default function LeaguesPage() {
           {leagues == null ? (
             <p className="text-sm text-slate-400">Loading…</p>
           ) : leagues.length === 0 ? (
-            <p className="text-sm text-slate-300">You are not in a league yet. Start one, or join a friend’s with their code.</p>
+            <p className="text-sm text-slate-300">No leagues yet. Start one, or join with a friend’s code.</p>
           ) : (
             <ul className="space-y-2">
               {leagues.map((l) => (
@@ -117,7 +117,7 @@ export default function LeaguesPage() {
               <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="League code" aria-label="League code" className={inputClass} />
               <input value={key} onChange={(e) => setKey(e.target.value)} inputMode="numeric" maxLength={6} placeholder="Key (6 digits)" aria-label="League key" className={inputClass} />
               <Button className="w-full" disabled={busy} onClick={() => void join(code.trim(), key.trim())}>
-                Join
+                Join league
               </Button>
             </div>
           </Card>

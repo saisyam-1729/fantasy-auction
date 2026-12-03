@@ -59,7 +59,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-slate-100">
+    <div className="min-h-dvh bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-slate-100">
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-[1600px] items-center gap-2 px-3 sm:px-4 lg:px-6 h-14">
           <Link href="/dashboard" className="mr-1 sm:mr-4 font-black text-white whitespace-nowrap">

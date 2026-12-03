@@ -37,9 +37,6 @@ export default function FeedPanel({
         return (
           <li key={it.id} className="py-2.5 text-sm">
             <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 shrink-0" aria-hidden>
-                {d.icon}
-              </span>
               <div className="min-w-0 flex-1">
                 <p className="text-white">{d.text}</p>
                 <p className="text-xs text-slate-400">

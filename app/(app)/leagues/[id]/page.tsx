@@ -119,8 +119,9 @@ export default function LeaguePage() {
 
       {champs.length > 0 && (
         <div className="mb-4 rounded-2xl border border-amber-400/50 bg-amber-500/15 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-200">{champs.length > 1 ? 'Joint champions' : 'Champion'}</p>
-          <p className="text-2xl font-black text-white">👑 {champs.map((c) => c.username).join(' & ')}</p>
+          <p className="text-2xl font-black text-white">
+            {champs.length > 1 ? 'Joint champions' : 'Champion'}: {champs.map((c) => c.username).join(' & ')}
+          </p>
           <p className="text-xs text-amber-100">
             {champs[0].league_points} league points · {champs[0].wins} {champs[0].wins === 1 ? 'win' : 'wins'}
           </p>
@@ -160,13 +161,13 @@ export default function LeaguePage() {
             </table>
           </div>
           <p className="mt-3 text-xs text-slate-400">
-            In each room, league members are ranked by fantasy points and earn {scoringText(data.scoring)} for 1st to {data.scoring.length}th (ties share). A room counts once two league members played in it.
+            Per room, members earn {scoringText(data.scoring)} league points for 1st to {data.scoring.length}th. Ties share.
           </p>
         </Card>
 
         <Card>
           <h2 className="mb-3 text-lg font-bold text-white">Add a room</h2>
-          <p className="mb-3 text-xs text-slate-400">Any draft or auction you are in. Your friends need to be in it too for it to count.</p>
+          <p className="mb-3 text-xs text-slate-400">Pick a draft or auction you are in. It counts once two league members played in it.</p>
           <select
             value={pick}
             onChange={(e) => setPick(e.target.value)}
@@ -198,7 +199,7 @@ export default function LeaguePage() {
 
       <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-slate-400">Rooms</h2>
       {data.rooms.length === 0 ? (
-        <p className="text-sm text-slate-400">No rooms yet. Add a draft or an auction to start the table.</p>
+        <p className="text-sm text-slate-400">No rooms yet. Add a draft or auction to start the table.</p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {data.rooms.map((r) => (
@@ -231,7 +232,7 @@ export default function LeaguePage() {
               )}
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
                 <Link href={r.kind === 'draft' ? `/leaderboard/${r.room_id}` : `/leaderboard/auction/${r.room_id}`} className="text-sky-300 hover:text-sky-200">
-                  Leaderboard
+                  Room leaderboard
                 </Link>
                 {isOwner && (
                   <>
@@ -271,7 +272,7 @@ export default function LeaguePage() {
           </Button>
         )}
       </div>
-      {isOwner && <p className="mt-2 text-xs text-slate-500">Freezing a result keeps a room’s league points as they are now, even if player points change later. Use it when a competition ends.</p>}
+      {isOwner && <p className="mt-2 text-xs text-slate-500">Freeze a result when a competition ends so later point changes don’t move it.</p>}
     </div>
   )
 }

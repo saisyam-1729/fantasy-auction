@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const state = sp.state === 'lobby' || sp.state === 'done' ? sp.state : 'drafting'
   const me = Math.min(7, Math.max(1, Number(sp.me) || 4))
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-slate-100">
+    <div className="min-h-dvh bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-slate-100">
       <div className="mx-auto max-w-[1600px] px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
         <DraftPreview state={state} me={me} />
       </div>

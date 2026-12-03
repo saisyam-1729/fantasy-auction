@@ -10,7 +10,7 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
   }, [error])
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
+    <div className="flex min-h-dvh items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
       <div className="max-w-md rounded-3xl border border-white/20 bg-white/10 p-8 text-center backdrop-blur-xl">
         <div className="mb-3 text-5xl">🏏</div>
         <h1 className="text-xl font-bold text-white">Something went wrong</h1>
