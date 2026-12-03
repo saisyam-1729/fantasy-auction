@@ -7,7 +7,7 @@ test('a user can sign in, sees Home and the app shell, and can sign out', async 
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Events/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: /Hi, e2ea/ })).toBeVisible()
 
-  await page.getByRole('link', { name: /Leaderboard/ }).first().click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Boards/ }).locator('visible=true').first().click()
   await expect(page.getByRole('heading', { name: /Leaderboards/ })).toBeVisible()
 
   await page.getByRole('button', { name: 'Log out' }).click()

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSession } from '@/components/shell/AppShell'
-import { Badge, Button, Card, PageHeader } from '@/components/ui'
+import { Badge, Button, Card, PageHeader, SkeletonList } from '@/components/ui'
 import { EVENTS, auctionHasLeaderboard, eventForInventory, poolLabel } from '@/lib/events'
 import { MEDALS, formatPoints, pointsGain, rankMove, type Leaderboard } from '@/lib/fantasyPoints'
 import { teamLabel, type DraftStatus } from '@/lib/draft'
@@ -180,7 +180,7 @@ export default function HomePage() {
         <Card className="lg:col-span-2" as="section">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Your rooms</h2>
           {rooms == null ? (
-            <p className="text-sm text-slate-300">Loading…</p>
+            <SkeletonList />
           ) : rooms.length === 0 ? (
             <p className="text-sm text-slate-300">
               Nothing yet. <Link href="/events" className="text-sky-300 underline">Pick an event</Link> to create a room, or join one with a code.
@@ -214,11 +214,11 @@ export default function HomePage() {
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Standings</h2>
               <Link href="/leaderboard" className="text-xs text-sky-300 hover:underline">
-                All →
+                All
               </Link>
             </div>
             {standings == null ? (
-              <p className="text-sm text-slate-300">Loading…</p>
+              <SkeletonList />
             ) : standings.length === 0 ? (
               <p className="text-sm text-slate-300">Leaderboards appear here once one of your drafts starts.</p>
             ) : (

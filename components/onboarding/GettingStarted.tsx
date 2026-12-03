@@ -29,7 +29,7 @@ export default function GettingStarted() {
     <Card as="section" className="mb-4 border-sky-400/40 bg-sky-500/10">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-white">Welcome 👋 Here’s how to get going</h2>
+          <h2 className="text-lg font-bold text-white">Welcome. Here’s how to get going</h2>
           <p className="text-sm text-slate-300">Three steps. You can open the full guide any time from Help.</p>
         </div>
         <button

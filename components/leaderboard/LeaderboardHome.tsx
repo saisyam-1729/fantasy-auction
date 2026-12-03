@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { auctionHasLeaderboard, eventForInventory, poolLabel } from '@/lib/events'
-import { PageHeader } from '@/components/ui'
+import { PageHeader, SkeletonList, EmptyState } from '@/components/ui'
 
 type MyEvent = { kind: 'draft' | 'auction'; id: string; code: string; name: string; label: string; at: string }
 
@@ -50,17 +50,11 @@ export default function LeaderboardHome() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="🏆 Leaderboards" subtitle="Fantasy standings for the events you drafted in. Points update every night." />
-      <div role="tablist" className="mb-4 inline-flex rounded-xl bg-white/10 p-1">
-        <button type="button" role="tab" aria-selected className="px-4 py-1.5 rounded-lg bg-sky-500 text-slate-900 text-sm font-semibold">
-          Events
-        </button>
-      </div>
-
+      <PageHeader title="Leaderboards" subtitle="Fantasy standings for the events you drafted in. Points update every night." />
       {events == null ? (
-        <p className="text-slate-300 text-sm">Loading…</p>
+        <SkeletonList />
       ) : events.length === 0 ? (
-        <p className="text-slate-300 text-sm">You haven’t taken part in an event yet. Leaderboards appear here once a draft starts, or once you join an ILT20 auction.</p>
+        <EmptyState title="No leaderboards yet">Leaderboards appear here once a draft starts, or once you join an ILT20 auction.</EmptyState>
       ) : (
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {events.map((e) => (
@@ -76,7 +70,7 @@ export default function LeaderboardHome() {
                     {e.name} {e.kind} · <span className="font-mono">{e.code}</span>
                   </span>
                 </span>
-                <span className="shrink-0 text-sm font-semibold text-sky-300">Leaderboard →</span>
+                <span className="shrink-0 text-sm font-semibold text-sky-300">View</span>
               </button>
             </li>
           ))}

@@ -1,5 +1,6 @@
 'use client'
 
+import { SkeletonList } from '@/components/ui'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -86,7 +87,7 @@ export default function JoinAuctionRoom({
   const good = /Joined|Selected/.test(message)
 
   return (
-    <div className="max-w-4xl mx-auto w-full backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl p-8">
+    <div className="max-w-4xl mx-auto w-full bg-slate-900 border border-white/10 rounded-2xl p-8">
       <button type="button" onClick={onBack} className="mb-6 text-slate-300 hover:text-white transition flex items-center gap-2">
         ← Back
       </button>
@@ -128,7 +129,7 @@ export default function JoinAuctionRoom({
 
       <div className="mb-8 max-h-64 overflow-y-auto rounded-xl border border-slate-600 bg-slate-900/40">
         {loading && rooms.length === 0 ? (
-          <div className="p-6 text-slate-400 text-center">Loading open rooms…</div>
+          <div className="p-4"><SkeletonList rows={2} /></div>
         ) : error ? (
           <div className="p-4 text-red-300 text-sm">{error}</div>
         ) : shown.length === 0 ? (
@@ -170,7 +171,7 @@ export default function JoinAuctionRoom({
           type="button"
           onClick={() => void join()}
           disabled={joining}
-          className="w-full py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-slate-900 font-bold rounded-xl hover:from-yellow-400 hover:to-orange-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+          className="w-full py-3 bg-amber-400 text-slate-950 font-display text-base font-bold uppercase tracking-wider rounded-xl hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
         >
           {joining ? 'Joining...' : 'Join Room'}
         </button>

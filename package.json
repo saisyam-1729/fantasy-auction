@@ -14,6 +14,7 @@
     "db:test": "node scripts/db-test.cjs",
     "db:cleanup": "node scripts/cleanup-rooms.cjs",
     "e2e": "playwright test",
+    "shots": "node scripts/shots.cjs",
     "e2e:cleanup": "node scripts/e2e-cleanup.cjs"
   },
   "dependencies": {

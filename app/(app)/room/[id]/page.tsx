@@ -1,5 +1,6 @@
 'use client'
 
+import { Skeleton, linkButtonClass } from '@/components/ui'
 import { useEffect, useState, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -1114,7 +1115,7 @@ export default function RoomPage() {
   if (loading) {
     return (
       <div className="py-20 flex items-center justify-center">
-        <div className="text-white text-xl">Loading room...</div>
+        <div className="w-full max-w-md space-y-3 p-4"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-40" /><Skeleton className="h-24" /></div>
       </div>
     )
   }
@@ -1123,15 +1124,15 @@ export default function RoomPage() {
     <div className={showMiniBar ? 'pb-28' : ''}>
       <ConnectionBanner state={connection} />
       <div className="mb-6">
-        <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-2xl p-4">
+        <div className="bg-slate-900 border border-white/10 rounded-2xl p-4">
           <div className="flex flex-col gap-3">
             <div className="flex justify-between items-center flex-wrap gap-4">
               <div>
                 <h1 className="text-2xl font-bold text-white">
-                  🏏 {eventName ? `${eventName} Auction` : 'Auction Room'}
+                  {eventName ? `${eventName} Auction` : 'Auction Room'}
                   {hasFantasy && (
-                    <Link href={`/leaderboard/auction/${roomId}`} className="ml-3 align-middle rounded-lg bg-sky-500 px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-sky-400">
-                      🏆 Fantasy leaderboard
+                    <Link href={`/leaderboard/auction/${roomId}`} className={`ml-3 align-middle ${linkButtonClass}`}>
+                      Fantasy leaderboard
                     </Link>
                   )}
                 </h1>
@@ -1295,7 +1296,7 @@ export default function RoomPage() {
                 </button>
               </div>
             )}
-            <div className="lg:col-span-2 backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl p-4 sm:p-8">
+            <div className="lg:col-span-2 bg-slate-900 border border-white/10 rounded-2xl p-4 sm:p-8">
               {!auctionState?.is_active && allPlayers.some(p => p.status === 'SOLD') && (
                 <div className="py-4 px-1">
                   <ResultsPanel insights={insights} money={formatMoney} myUserId={currentUser?.id} />
@@ -1447,7 +1448,7 @@ export default function RoomPage() {
                       type="button"
                       onClick={() => void toggleReady()}
                       disabled={allUsers.length > MAX_PLAYERS_IN_ROOM}
-                      className="px-8 py-4 bg-gradient-to-r from-yellow-500 to-orange-500 text-slate-900 font-bold rounded-xl hover:from-yellow-400 hover:to-orange-400 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="px-8 py-4 bg-amber-400 text-slate-950 font-display text-base font-bold uppercase tracking-wider rounded-xl hover:bg-amber-300 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       {currentUser?.ready_to_start ? 'Cancel ready' : 'I am ready'}
                     </button>
@@ -1501,7 +1502,7 @@ export default function RoomPage() {
                               ? 'bg-red-500/20 border-red-400 text-red-300'
                               : 'bg-slate-700/60 border-slate-500 text-slate-300'
                         }`}>
-                          <span>{countdown === 0 ? '🔨 SOLD?' : `⏱ ${countdown}s`}</span>
+                          <span>{countdown === 0 ? 'SOLD?' : `${countdown}s`}</span>
                           {callLabel && countdown !== 0 && <span className="font-bold">· {callLabel}</span>}
                         </div>
                       )}
@@ -1515,7 +1516,7 @@ export default function RoomPage() {
                         title={sound.enabled ? 'Turn call sounds off' : 'Turn call sounds on'}
                         className="rounded-full border border-slate-500 bg-slate-800/70 px-3 py-1 text-xs text-slate-200 hover:bg-slate-700"
                       >
-                        {sound.enabled ? '🔔 Sound on' : '🔕 Sound off'}
+                        {sound.enabled ? 'Sound on' : 'Sound off'}
                       </button>
                     </div>
                     {showHostTools && (
@@ -1537,7 +1538,7 @@ export default function RoomPage() {
                           disabled={auctionState.pause_reason === 'closed'}
                           className="px-4 py-2 rounded-xl text-sm font-semibold border border-red-500/50 bg-red-950/50 text-red-200 hover:bg-red-900/60 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
-                          🔒 Close auction
+                          Close auction
                         </button>
                         <button
                           type="button"
@@ -1605,7 +1606,7 @@ export default function RoomPage() {
 
                   <div className="bg-slate-800/50 rounded-2xl p-4 sm:p-6 mb-6 border border-slate-700">
                     <div className="text-slate-400 text-xs uppercase text-center mb-2">Current Bid</div>
-                    <div className="text-4xl sm:text-5xl font-black text-white text-center mb-2" aria-live="polite" aria-atomic="true">
+                    <div className="font-display tnum text-6xl sm:text-7xl font-extrabold text-white text-center mb-2" aria-live="polite" aria-atomic="true">
                       {formatMoney(auctionState.current_bid)}
                     </div>
                     <div className="text-center mb-4">
@@ -1644,7 +1645,7 @@ export default function RoomPage() {
                       <button
                         onClick={() => placeBid(bidBtn.raise)}
                         disabled={bidBtn.disabled}
-                        className="w-full py-4 min-h-14 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full py-4 min-h-14 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display text-xl uppercase tracking-wider font-extrabold rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {bidButtonLabel(bidBtn, formatMoney)}
                       </button>
@@ -1702,7 +1703,7 @@ export default function RoomPage() {
               bidHistory={auctionState?.is_active ? bidHistory : null}
             />
           {auctionState?.is_active && (
-            <div className="lg:col-span-3 backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl p-5">
+            <div className="lg:col-span-3 bg-slate-900 border border-white/10 rounded-2xl p-5">
               <h3 className="text-sm font-bold text-white mb-3">Squads so far</h3>
               {strip && <p className="text-xs text-amber-200 mb-3">{strip}</p>}
               <SquadBoards boards={squadBoards} currentUserId={currentUser?.id} maxSquadSize={maxSquadSize} />
@@ -1728,7 +1729,7 @@ export default function RoomPage() {
         )}
 
         {activeTab === 'insights' && (
-          <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl p-6">
+          <div className="bg-slate-900 border border-white/10 rounded-2xl p-6">
             <h2 className="text-2xl font-bold text-white mb-4">Insights</h2>
             <InsightsPanel insights={insights} money={formatMoney} myUserId={currentUser?.id} />
           </div>

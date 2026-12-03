@@ -144,7 +144,7 @@ export default function CreateAuctionRoom({
 
   if (created) {
     return (
-      <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl p-8">
+      <div className="bg-slate-900 border border-white/10 rounded-2xl p-8">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 bg-green-500 rounded-full mb-4">
             <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -186,7 +186,7 @@ export default function CreateAuctionRoom({
         <button
           type="button"
           onClick={() => router.push(`/room/${created.uuid}`)}
-          className="w-full py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-slate-900 font-bold rounded-xl hover:from-yellow-400 hover:to-orange-400 transition shadow-lg"
+          className="w-full py-3 bg-amber-400 text-slate-950 font-display text-base font-bold uppercase tracking-wider rounded-xl hover:bg-amber-300 transition shadow-lg"
         >
           Enter Room
         </button>
@@ -209,7 +209,7 @@ export default function CreateAuctionRoom({
   )
 
   return (
-    <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl p-8">
+    <div className="bg-slate-900 border border-white/10 rounded-2xl p-8">
       <button type="button" onClick={onBack} className="mb-6 text-slate-300 hover:text-white transition flex items-center gap-2">
         ← Back
       </button>
@@ -271,7 +271,7 @@ export default function CreateAuctionRoom({
           type="button"
           onClick={() => void handleCreateRoom()}
           disabled={creating}
-          className="w-full py-3 bg-gradient-to-r from-yellow-500 to-orange-500 text-slate-900 font-bold rounded-xl hover:from-yellow-400 hover:to-orange-400 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
+          className="w-full py-3 bg-amber-400 text-slate-950 font-display text-base font-bold uppercase tracking-wider rounded-xl hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-yellow-500 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg"
         >
           {creating ? 'Creating Room...' : 'Create Room'}
         </button>

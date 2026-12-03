@@ -7,6 +7,7 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
   const [host, b, c] = players
   const name = roomName()
   try {
+    if (process.env.SHOTS) for (const p of players) p.page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', p.user.username, m.text().slice(0, 300)) })
     // ---- the host creates an ILT20 auction room with a short timer
     await host.page.goto('/events?e=ilt20-2026')
     await host.page.getByRole('radio', { name: /Auction/ }).click()
@@ -40,6 +41,14 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
     // ---- B bids; the host and C see it quickly (live updates, not the slow safety poll)
     await b.page.getByRole('button', { name: /^Bid / }).click()
     await expect(b.page.getByText('You hold the highest bid')).toBeVisible()
+    if (process.env.SHOTS) {
+      // design aid (npm run shots): the live auction as the bidder sees it, on a phone and on a laptop
+      await host.page.screenshot({ path: 'test-results/shots/desktop-auction-live.png' })
+      await b.page.setViewportSize({ width: 390, height: 844 })
+      await b.page.waitForTimeout(500)
+      await b.page.screenshot({ path: 'test-results/shots/phone-auction-live.png' })
+      await b.page.screenshot({ path: 'test-results/shots/phone-auction-live-full.png', fullPage: true })
+    }
     const who = new RegExp(`${code}_e2eb`)
     await expect(host.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })
     await expect(c.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })

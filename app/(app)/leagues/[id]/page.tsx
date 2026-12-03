@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
-import { Badge, Button, Card, PageHeader, cx } from '@/components/ui'
+import { Badge, Button, Card, PageHeader, cx, Skeleton } from '@/components/ui'
 import { poolLabel, eventForInventory } from '@/lib/events'
 import { formatPoints } from '@/lib/fantasyPoints'
 import { champions, leagueInviteText, scoringText, type LeagueStandings } from '@/lib/leagues'
@@ -86,7 +86,7 @@ export default function LeaguePage() {
       </Card>
     )
   }
-  if (!data) return <p className="py-20 text-center text-slate-300">Loading league…</p>
+  if (!data) return <div className="space-y-4"><Skeleton className="h-10 w-2/3 max-w-sm" /><Skeleton className="h-64" /></div>
 
   const counting = data.rooms.filter((r) => r.counts).length
 

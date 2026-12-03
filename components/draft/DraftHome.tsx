@@ -1,5 +1,6 @@
 'use client'
 
+import { SkeletonList } from '@/components/ui'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
@@ -15,8 +16,8 @@ type OpenDraft = { id: string; room_code: string; name: string; pool: string; me
 const input =
   'w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500'
 const primary =
-  'w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-900 font-bold rounded-xl hover:from-emerald-400 hover:to-teal-400 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg'
-const card = 'backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl p-6 sm:p-8'
+  'w-full py-3 bg-emerald-500 text-slate-950 font-display text-base font-bold uppercase tracking-wider rounded-xl hover:bg-emerald-400 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg'
+const card = 'bg-slate-900 border border-white/10 rounded-2xl p-6 sm:p-8'
 
 const STATUS_LABEL: Record<DraftStatus, string> = { LOBBY: 'In lobby', DRAFTING: 'Drafting', DONE: 'Finished' }
 
@@ -191,7 +192,7 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
             </p>
           </div>
           <div className="space-y-4">
-            <button type="button" onClick={() => go('create')} className="w-full p-5 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-900 rounded-2xl hover:from-emerald-400 hover:to-teal-400 transition shadow-lg">
+            <button type="button" onClick={() => go('create')} className="w-full p-5 bg-emerald-500 text-slate-950 rounded-2xl hover:bg-emerald-400 transition shadow-lg">
               <div className="text-xl font-bold">Create draft room</div>
               <div className="text-sm opacity-80">You host and spin the order wheel</div>
             </button>
@@ -203,7 +204,7 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
 
           <h3 className="mt-8 mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Your drafts</h3>
           {mineLoading ? (
-            <p className="text-slate-400 text-sm">Loading…</p>
+            <SkeletonList rows={2} />
           ) : mine.length === 0 ? (
             <p className="text-slate-400 text-sm">None yet.</p>
           ) : (

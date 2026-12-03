@@ -19,7 +19,7 @@ export default function CreditsPage() {
   for (const c of [...(ipl as Credit[]), ...(ilt20 as Credit[]), ...(smat as Credit[])]) if (!byFile.has(c.file)) byFile.set(c.file, c)
   const credits = [...byFile.values()].sort((a, b) => a.name.localeCompare(b.name))
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
+    <div className="min-h-dvh bg-slate-950 p-4">
       <div className="mx-auto max-w-4xl rounded-3xl border border-white/20 bg-white/10 p-5 backdrop-blur-xl sm:p-8">
         <h1 className="text-2xl font-bold text-white">Photo credits</h1>
         <p className="mt-2 text-sm text-slate-300">

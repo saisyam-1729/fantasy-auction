@@ -35,7 +35,7 @@ export default function AuctionLeaderboardPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title={`🏆 ${event ? `${event.name} Auction Leaderboard` : 'Auction Leaderboard'}`}
+        title={event ? `${event.name} Auction Leaderboard` : 'Auction Leaderboard'}
         subtitle={
           room && (
             <>

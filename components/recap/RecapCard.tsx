@@ -44,7 +44,7 @@ export default function RecapCard({ recap, event, href, accent }: { recap: Recap
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-400">Your day · {event}</h2>
         <Link href={href} className="text-xs text-sky-300 hover:underline">
-          Leaderboard →
+          Leaderboard
         </Link>
       </div>
       <div className="flex items-center gap-4">
@@ -74,7 +74,7 @@ export default function RecapCard({ recap, event, href, accent }: { recap: Recap
       <ul className="mt-3 space-y-1 text-sm text-slate-200">
         {recap.best && (
           <li>
-            ⭐ Best: <span className="font-semibold text-white">{recap.best.name}</span> <span className="text-emerald-300">+{formatPoints(recap.best.gain)}</span>
+            Best: <span className="font-semibold text-white">{recap.best.name}</span> <span className="text-emerald-300">+{formatPoints(recap.best.gain)}</span>
           </li>
         )}
         {recap.overtook.length > 0 && <li>↗ You passed {recap.overtook.join(', ')}</li>}

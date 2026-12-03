@@ -6,7 +6,7 @@ import CreateAuctionRoom from '@/components/auction/CreateAuctionRoom'
 import JoinAuctionRoom from '@/components/auction/JoinAuctionRoom'
 import { EVENTS, eventById, type EventFormat } from '@/lib/events'
 
-const card = 'backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl shadow-2xl p-6 sm:p-8'
+const card = 'bg-slate-900 border border-white/10 rounded-2xl p-6 sm:p-8'
 const FORMAT_LABEL: Record<EventFormat, string> = { auction: 'Auction', draft: 'Draft' }
 
 /** Event chosen in the address (/events?e=ilt20-2026), so Home can link straight to one. */
@@ -44,7 +44,7 @@ export default function EventsHome() {
             key={e.id}
             type="button"
             onClick={() => open(e.id)}
-            className="w-full text-left backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl p-5 sm:p-6 hover:bg-white/15 transition"
+            className="w-full text-left bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-6 hover:bg-white/15 transition"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -128,7 +128,7 @@ export default function EventsHome() {
                 <button
                   type="button"
                   onClick={() => setAuctionView('create')}
-                  className="w-full p-5 bg-gradient-to-r from-yellow-500 to-orange-500 text-slate-900 rounded-2xl hover:from-yellow-400 hover:to-orange-400 transition shadow-lg"
+                  className="w-full p-5 bg-amber-400 text-slate-950 rounded-2xl hover:bg-amber-300 transition shadow-lg"
                 >
                   <div className="text-xl font-bold">Create auction room</div>
                   <div className="text-sm opacity-80">You host the auction</div>

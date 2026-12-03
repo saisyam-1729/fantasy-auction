@@ -45,7 +45,7 @@ export default function MiniAuctionBar({
     <div
       role="region"
       aria-label="Live auction"
-      className="fixed inset-x-2 bottom-2 z-40 mx-auto max-w-2xl rounded-2xl border border-yellow-500/40 bg-slate-900/95 p-3 shadow-2xl shadow-black/60 backdrop-blur"
+      className="fixed inset-x-2 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 md:bottom-2 mx-auto max-w-2xl rounded-2xl border border-yellow-500/40 bg-slate-900/95 p-3 shadow-2xl shadow-black/60 backdrop-blur"
     >
       <div className="flex items-center gap-3">
         <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left">
@@ -82,7 +82,7 @@ export default function MiniAuctionBar({
           type="button"
           onClick={onBid}
           disabled={button.disabled}
-          className="shrink-0 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+          className="shrink-0 rounded-xl bg-emerald-500 px-4 py-3 font-display text-base font-extrabold uppercase tracking-wider text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {button.disabled ? bidButtonLabel(button, money) : `Bid ${money(button.nextPrice)}`}
         </button>

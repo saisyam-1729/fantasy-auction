@@ -1,16 +1,114 @@
 @import "tailwindcss";
 
+/*
+ * Broadcast look. The palette is redefined here once, so every existing slate/emerald class
+ * picks it up: slate becomes a deep ink-navy ramp, emerald becomes "volt" (electric lime).
+ */
+@theme {
+  --color-slate-50: #f4f6fb;
+  --color-slate-100: #e8ecf5;
+  --color-slate-200: #cdd5e4;
+  --color-slate-300: #a9b4cb;
+  --color-slate-400: #8794b0;
+  --color-slate-500: #6b7894;
+  --color-slate-600: #465169;
+  --color-slate-700: #2d374e;
+  --color-slate-800: #1b2338;
+  --color-slate-900: #0f1626;
+  --color-slate-950: #080c16;
+
+  --color-emerald-200: #e6fbb0;
+  --color-emerald-300: #d4f66f;
+  --color-emerald-400: #c2ee3f;
+  --color-emerald-500: #b0e221;
+  --color-emerald-600: #87b30f;
+
+  --color-ink: #080c16;
+  --color-surface: #0f1626;
+  --color-surface-2: #151d31;
+  --color-line: #232d45;
+  --color-volt: #b0e221;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), 'Arial Narrow', ui-sans-serif, sans-serif;
+}
+
 /* The page background is dark everywhere, so nothing white shows at the sides of a phone
    (landscape notch margins, overscroll bounce, or a sliver of sideways scroll). */
 html,
 body {
-  background-color: #020617;
+  background-color: var(--color-ink);
+  color: var(--color-slate-100);
   color-scheme: dark;
   overflow-x: clip;
 }
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Headlines: condensed, uppercase, like a broadcast graphic. Numbers line up. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.015em;
+  line-height: 1.1;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Touch: no 300 ms delay or accidental zoom on controls, and a firm press response */
+button,
+a,
+select,
+summary,
+[role='tab'] {
+  touch-action: manipulation;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+  }
+}
+
+/* Loading placeholders */
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.11) 37%, rgba(255,255,255,0.05) 63%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 0.75rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* Screens ease in instead of snapping */
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.screen-in {
+  animation: screen-in 0.22s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-in { animation: none; }
+}
+
 /* Visible keyboard focus everywhere */
 :focus-visible {
-  outline: 2px solid #facc15;
+  outline: 2px solid var(--color-volt);
   outline-offset: 2px;
 }
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
-import { Badge, Button, Card, PageHeader, inputClass } from '@/components/ui'
+import { Badge, Button, Card, PageHeader, inputClass, SkeletonList } from '@/components/ui'
 import { parseInviteHash } from '@/lib/invite'
 import type { LeagueListItem } from '@/lib/leagues'
 
@@ -77,7 +77,7 @@ export default function LeaguesPage() {
         <Card>
           <h2 className="mb-3 text-lg font-bold text-white">Your leagues</h2>
           {leagues == null ? (
-            <p className="text-sm text-slate-400">Loading…</p>
+            <SkeletonList />
           ) : leagues.length === 0 ? (
             <p className="text-sm text-slate-300">No leagues yet. Start one, or join with a friend’s code.</p>
           ) : (

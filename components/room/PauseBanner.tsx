@@ -18,7 +18,7 @@ export default function PauseBanner({
   if (reason === 'closed') {
     return (
       <div role="status" aria-live="polite" className="max-w-7xl mx-auto mb-4 rounded-2xl border border-red-400/50 bg-red-950/60 px-5 py-4 text-center">
-        <div className="text-lg font-bold text-red-200">🔒 Auction closed by host</div>
+        <div className="text-lg font-bold text-red-200">Auction closed by host</div>
         {message && <p className="mt-1 whitespace-pre-wrap text-sm text-red-100/90">&ldquo;{message}&rdquo;</p>}
         <p className="mt-2 text-xs text-red-200/70">
           {isHost ? 'Press Resume when you are ready to continue.' : 'Bidding is closed. The host can resume it later.'}

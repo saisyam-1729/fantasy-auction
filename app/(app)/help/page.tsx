@@ -27,7 +27,7 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
         <li>The host spins a wheel to set the order. Picks then snake: 1, 2, 3 … then back 3, 2, 1 … until each team has its picks.</li>
         <li>Tap ☆ next to a player to add them to your private wishlist, and order it under “My list”.</li>
         <li>If the host set a pick timer and yours runs out, the top available player on your wishlist is picked for you (else the player with the most points).</li>
-        <li>🎨 My team gives your team a name, emoji and colour.</li>
+        <li>My team gives your team a name, emoji and colour.</li>
       </ul>
     ),
   },

@@ -1,0 +1,38 @@
+import { test } from '@playwright/test'
+import { login } from './helpers'
+import { USERS } from './users'
+
+/**
+ * A design aid, not a test: saves full-page screenshots of the main screens at phone and
+ * desktop width into test-results/shots. Only runs with SHOTS=1 (npm run shots).
+ */
+test.skip(!process.env.SHOTS, 'screenshots only on request (SHOTS=1)')
+
+const PAGES: [string, string][] = [
+  ['auth', '/auth'],
+  ['dashboard', '/dashboard'],
+  ['events', '/events'],
+  ['leagues', '/leagues'],
+  ['leaderboard', '/leaderboard'],
+  ['help', '/help'],
+  ['draft-drafting', '/dev/draft-preview?state=drafting'],
+  ['draft-lobby', '/dev/draft-preview?state=lobby'],
+  ['draft-done', '/dev/draft-preview?state=done'],
+]
+
+for (const [label, size] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1366, height: 800 }]] as const) {
+  test(`screens at ${label} width`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: size, deviceScaleFactor: 1 })
+    const page = await context.newPage()
+    await page.goto('/auth')
+    await page.screenshot({ path: `test-results/shots/${label}-auth.png`, fullPage: false })
+    await login(page, USERS[0])
+    for (const [name, path] of PAGES.slice(1)) {
+      await page.goto(path)
+      await page.waitForLoadState('networkidle').catch(() => {})
+      await page.waitForTimeout(600)
+      await page.screenshot({ path: `test-results/shots/${label}-${name}.png`, fullPage: false })
+    }
+    await context.close()
+  })
+}

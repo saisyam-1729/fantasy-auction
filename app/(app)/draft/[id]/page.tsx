@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
 import DraftRoomView from '@/components/draft/DraftRoomView'
-import { Button, Card } from '@/components/ui'
+import { Button, Card, Skeleton } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
 import { inviteText } from '@/lib/invite'
 import {
@@ -259,7 +259,7 @@ export default function DraftRoomPage() {
       </Card>
     )
   }
-  if (!loaded || !room) return <p className="py-20 text-center text-slate-300">Loading draft…</p>
+  if (!loaded || !room) return <div className="space-y-4"><Skeleton className="h-10 w-2/3 max-w-sm" /><Skeleton className="h-32" /><Skeleton className="h-64" /></div>
 
   const playersById = new Map(pool.map((p) => [p.id, p]))
 

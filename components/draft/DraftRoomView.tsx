@@ -13,7 +13,7 @@ import RulesEditor from '@/components/draft/RulesEditor'
 import TradesPanel from '@/components/draft/TradesPanel'
 import FeedPanel from '@/components/draft/FeedPanel'
 import { describeRules, formFromRules, hasRules, ruleViolation, rulesFromForm, stillNeeds, type RulesForm } from '@/lib/squadRules'
-import { Badge, Button, Card, PageHeader, Segmented, cx } from '@/components/ui'
+import { Badge, Button, Card, PageHeader, Segmented, cx, linkButtonClass } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
 import {
   captainTag,
@@ -144,8 +144,8 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
   const header = (
     <PageHeader
       title={
-        <span className="flex items-center gap-3">
-          <span className="truncate">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="min-w-0 break-words">
             {room.name} · {event} Draft
           </span>
           {statusBadge}
@@ -167,27 +167,27 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
         <>
           {me && (
             <Button size="sm" onClick={() => setPanel(panel === 'team' ? null : 'team')} aria-expanded={panel === 'team'}>
-              🎨 My team
+              My team
             </Button>
           )}
           {me && room.captains_enabled && room.status !== 'LOBBY' && (
             <Button size="sm" onClick={() => setPanel(panel === 'captains' ? null : 'captains')} aria-expanded={panel === 'captains'}>
-              ⭐ Captains
+              Captains
             </Button>
           )}
           {me && room.waivers_enabled && room.status === 'DONE' && (
             <Button size="sm" onClick={() => setPanel(panel === 'waivers' ? null : 'waivers')} aria-expanded={panel === 'waivers'}>
-              🔄 Waivers
+              Waivers
             </Button>
           )}
           {me && room.trades_enabled && room.status === 'DONE' && (
             <Button size="sm" onClick={() => setPanel(panel === 'trades' ? null : 'trades')} aria-expanded={panel === 'trades'}>
-              🔁 Trades{trades.some((t) => t.status === 'PENDING' && t.to_member === me.id) ? ' •' : ''}
+              Trades{trades.some((t) => t.status === 'PENDING' && t.to_member === me.id) ? ' •' : ''}
             </Button>
           )}
           {sound && room.status !== 'DONE' && (
             <Button size="sm" onClick={sound.toggle} aria-pressed={sound.enabled} title="Play a sound when it is your turn">
-              {sound.enabled ? '🔔 Sound on' : '🔕 Sound off'}
+              {sound.enabled ? 'Sound on' : 'Sound off'}
             </Button>
           )}
           {room.status === 'LOBBY' && (
@@ -197,8 +197,8 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
           )}
           {room.pick_seconds && room.status === 'LOBBY' && <Badge tone="sky">⏱ {room.pick_seconds}s per pick</Badge>}
           {room.status !== 'LOBBY' && (
-            <Link href={`/leaderboard/${room.id}`} className="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-sky-400">
-              🏆 Leaderboard
+            <Link href={`/leaderboard/${room.id}`} className={linkButtonClass}>
+              Leaderboard
             </Link>
           )}
         </>
@@ -470,8 +470,8 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
         <p className="text-xl font-bold text-white">Draft complete</p>
         <p className="text-sm text-slate-200">All {total} picks are in.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href={`/leaderboard/${room.id}`} className="rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-sky-400">
-            🏆 Leaderboard
+          <Link href={`/leaderboard/${room.id}`} className={linkButtonClass}>
+            Leaderboard
           </Link>
           <Button tone="draft" onClick={actions.copyTeams}>
             Copy all teams

@@ -33,7 +33,7 @@ export default function DraftLeaderboardPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title={`🏆 ${room ? `${poolLabel(room.pool)} Leaderboard` : 'Leaderboard'}`}
+        title={room ? `${poolLabel(room.pool)} Leaderboard` : 'Leaderboard'}
         subtitle={
           room && (
             <>

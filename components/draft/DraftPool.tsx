@@ -187,7 +187,7 @@ export default function DraftPool({
                 </button>
               )}
               {owner ? (
-                <span className="text-xs text-slate-300 shrink-0">→ {teamLabel(owner)}</span>
+                <span className="text-xs text-slate-300 shrink-0">{teamLabel(owner)}</span>
               ) : canPick && pickCheck?.(p) ? (
                 <span className="shrink-0 max-w-[9rem] text-right text-[11px] leading-tight text-red-300" title={pickCheck(p) ?? undefined}>
                   ✕ {pickCheck(p)}

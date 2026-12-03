@@ -22,7 +22,7 @@ export default function MyStatsPanel({
   bidHistory: BidHistoryEntry[] | null
 }) {
   return (
-    <div className="backdrop-blur-xl bg-white/10 border border-white/20 rounded-3xl p-6 flex flex-col gap-6">
+    <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 flex flex-col gap-6">
       <div>
         <h3 className="text-lg font-bold text-white mb-4 border-b border-slate-700 pb-2">My Stats</h3>
         <div className="space-y-4">

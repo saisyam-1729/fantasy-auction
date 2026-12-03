@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { Card, cx } from '@/components/ui'
+import { Card, cx, SkeletonList } from '@/components/ui'
 import { formatPoints, MEDALS, pointsGain, rankMove, type Leaderboard, type LeaderboardRow } from '@/lib/fantasyPoints'
 import { captainTag, teamLabel, type CaptainChoice, type DraftMember } from '@/lib/draft'
 import MatchDayCard from '@/components/matchday/MatchDayCard'
@@ -350,7 +350,7 @@ export default function LeaderboardView({
   }, [supabase, pool])
 
   if (error) return <p className="text-red-200 text-sm">{error}</p>
-  if (!board) return <p className="text-slate-300 text-sm">Loading leaderboard…</p>
+  if (!board) return <SkeletonList rows={5} />
   const me = board.rows.find((r) => r.user_id === currentUserId)
   const labelOf = (row: LeaderboardRow) => {
     const t = teams.get(row.member_id)
