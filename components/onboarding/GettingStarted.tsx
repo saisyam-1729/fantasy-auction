@@ -48,7 +48,7 @@ export default function GettingStarted() {
           ✕
         </button>
       </div>
-      <ol className="grid gap-3 md:grid-cols-3">
+      <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {STEPS.map((s) => (
           <li key={s.n} className="rounded-xl border border-white/10 bg-slate-900/40 p-3">
             <p className="text-xs font-bold text-sky-300">STEP {s.n}</p>

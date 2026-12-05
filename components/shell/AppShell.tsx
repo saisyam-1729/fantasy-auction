@@ -131,7 +131,7 @@ function ShellSkeleton() {
     <div aria-busy="true" aria-label="Loading" className="space-y-4">
       <Skeleton className="h-10 w-2/3 max-w-sm" />
       <Skeleton className="h-28" />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Skeleton className="h-40" />
         <Skeleton className="h-40" />
       </div>

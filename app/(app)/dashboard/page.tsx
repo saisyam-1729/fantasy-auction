@@ -169,14 +169,14 @@ export default function HomePage() {
       {rooms != null && rooms.length === 0 && <GettingStarted />}
 
       {recaps.length > 0 && (
-        <div className="mb-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {recaps.map((r) => (
             <RecapCard key={r.draftId} recap={r.recap} event={r.event} href={r.href} accent={r.accent} />
           ))}
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2" as="section">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Your rooms</h2>
           {rooms == null ? (
@@ -186,7 +186,7 @@ export default function HomePage() {
               Nothing yet. <Link href="/events" className="text-sky-300 underline">Pick an event</Link> to create a room, or join one with a code.
             </p>
           ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {rooms.map((r) => (
                 <li key={r.kind + r.id}>
                   <Link

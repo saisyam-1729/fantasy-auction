@@ -113,7 +113,7 @@ export function LeaderboardBoard({
   const detail = board.rows.find((r) => r.member_id === open) ?? mine ?? board.rows[0]
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0">
         <div className="mb-3 text-xs text-slate-400">
           {board.synced_at ? (
@@ -359,7 +359,7 @@ export default function LeaderboardView({
   return (
     <>
       <LeaderboardBoard board={board} currentUserId={currentUserId} sync={sync} now={now} teams={teams} captains={captains} bonus={bonus} banked={banked} />
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <MatchDayCard fixtures={fixtures} mine={me ? [{ event: pool ?? '', playerTeams: me.players.map((p) => p.team) }] : []} />
         {daily && <DayByDay data={daily} members={board.rows.map((r) => ({ id: r.member_id, label: labelOf(r) }))} myMemberId={me?.member_id ?? null} />}
       </div>

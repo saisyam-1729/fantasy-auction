@@ -315,7 +315,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
         {header}
         {noticeBar}
         {editorPanel}
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Card>
             <h2 className="text-lg font-bold text-white mb-1">Draft order</h2>
             <p className="text-xs text-slate-300 mb-4">
@@ -496,7 +496,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
   )
 
   const teamsPanel = (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {ordered.map((m) => {
         const mine = picks.filter((p) => p.member_id === m.id)
         const justPicked = lastPick?.member_id === m.id

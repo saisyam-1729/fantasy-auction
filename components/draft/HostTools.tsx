@@ -59,7 +59,7 @@ export default function HostTools({
   return (
     <details className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm">
       <summary className="cursor-pointer select-none font-semibold text-slate-300">Host tools</summary>
-      <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {started && (
           <section className="space-y-2">
             <h3 className="font-semibold text-white">Fix a pick</h3>

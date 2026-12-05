@@ -73,7 +73,7 @@ export default function LeaguesPage() {
       <PageHeader title="Leagues" subtitle="Running totals for your group across drafts and auctions." />
       {message && <div className="mb-4 max-w-2xl rounded-xl border border-red-500/50 bg-red-500/20 p-3 text-sm text-red-100">{message}</div>}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
           <h2 className="mb-3 text-lg font-bold text-white">Your leagues</h2>
           {leagues == null ? (

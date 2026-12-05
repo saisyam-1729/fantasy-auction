@@ -32,6 +32,16 @@ for (const [label, size] of [['phone', { width: 390, height: 844 }], ['desktop',
       await page.waitForLoadState('networkidle').catch(() => {})
       await page.waitForTimeout(600)
       await page.screenshot({ path: `test-results/shots/${label}-${name}.png`, fullPage: false })
+      if (label === 'phone') {
+        const wide = await page.evaluate(() => {
+          const w = document.documentElement.clientWidth
+          return [...document.querySelectorAll('body *')]
+            .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w + 1 || r.left < -1) })
+            .slice(0, 6)
+            .map((e) => `${e.tagName}.${String(e.className).slice(0, 70)} right=${Math.round(e.getBoundingClientRect().right)}`)
+        })
+        if (wide.length) console.log('OVERFLOW', name, JSON.stringify(wide))
+      }
     }
     await context.close()
   })

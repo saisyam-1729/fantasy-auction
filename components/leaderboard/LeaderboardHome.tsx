@@ -56,7 +56,7 @@ export default function LeaderboardHome() {
       ) : events.length === 0 ? (
         <EmptyState title="No leaderboards yet">Leaderboards appear here once a draft starts, or once you join an ILT20 auction.</EmptyState>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {events.map((e) => (
             <li key={e.kind + e.id}>
               <button

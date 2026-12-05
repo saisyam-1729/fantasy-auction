@@ -128,7 +128,7 @@ export default function LeaguePage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           <h2 className="mb-3 text-lg font-bold text-white">Table</h2>
           <div className="overflow-x-auto">
@@ -201,7 +201,7 @@ export default function LeaguePage() {
       {data.rooms.length === 0 ? (
         <p className="text-sm text-slate-400">No rooms yet. Add a draft or auction to start the table.</p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {data.rooms.map((r) => (
             <Card key={r.kind + r.room_id}>
               <div className="mb-2 flex items-start justify-between gap-2">

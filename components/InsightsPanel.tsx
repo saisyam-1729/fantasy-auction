@@ -206,7 +206,7 @@ export default function InsightsPanel({
   return (
     <div className="space-y-4">
       {labelled.length > 0 && (
-        <div className="grid gap-2 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {labelled.map((t) => (
             <div key={t.userId} className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 px-3 py-2">
               <div className="text-xs font-bold text-yellow-300">
@@ -219,7 +219,7 @@ export default function InsightsPanel({
           ))}
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Purse vs slots" question="Can each team still finish the minimum squad, and how much is free to spend?">
           <PurseVsSlots teams={insights.teams} money={money} />
         </Card>

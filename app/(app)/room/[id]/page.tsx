@@ -1357,7 +1357,7 @@ export default function RoomPage() {
                         everyone. Base prices are in <strong className="text-slate-300">rupees</strong> (same as
                         the database).
                       </p>
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
                           <label className="block text-xs text-slate-400 mb-1">Sort unsold lots by</label>
                           <select

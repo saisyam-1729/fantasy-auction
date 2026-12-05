@@ -30,7 +30,7 @@ export default function RecapPreview() {
     el.replaceChildren(c)
   }, [])
   return (
-    <div className="grid gap-6 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       <RecapCard recap={recap} event="ILT20 2026" href="#" accent="#eab308" />
       <div>
         <p className="mb-2 text-xs text-slate-400">The picture people share</p>

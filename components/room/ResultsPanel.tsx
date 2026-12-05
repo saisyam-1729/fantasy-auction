@@ -33,7 +33,7 @@ export default function ResultsPanel({
       </div>
 
       {highlights.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3 mb-6">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 mb-6">
           {highlights.map((h) => (
             <div key={h.id} className="rounded-xl border border-yellow-500/30 bg-yellow-500/5 p-3">
               <div className="text-[11px] uppercase tracking-wide text-yellow-300">{h.label}</div>
