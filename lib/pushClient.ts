@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-export type PushPrefs = { turn: boolean; recap: boolean; waivers: boolean }
+export type PushPrefs = { turn: boolean; recap: boolean; waivers: boolean; auction: boolean }
 
 export const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ''
 
@@ -82,4 +82,9 @@ export function notifyTrade(tradeId: number, event: 'proposed' | 'answered'): vo
 /** Tell the server a pick was made, so it can notify whoever is on the clock now. Best effort. */
 export function notifyTurn(draftId: string): void {
   void fetch('/api/push/turn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftId }), keepalive: true }).catch(() => {})
+}
+
+/** Tell the server about an auction moment (a bid, a sale, the start) so it can notify the people affected. Best effort. */
+export function notifyAuction(roomId: string, event: 'bid' | 'sold' | 'started'): void {
+  void fetch('/api/push/auction', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId, event }), keepalive: true }).catch(() => {})
 }

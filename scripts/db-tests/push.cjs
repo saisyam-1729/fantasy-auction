@@ -42,6 +42,11 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
     r = await call(U[1], 'select public.push_get_prefs($1)', [EP(1)]); rec('you cannot read someone else’s preferences', r.v === null || r.v === undefined)
     await call(U[0], 'select public.push_set_prefs($1,false,true,true)', [EP(1)])
     r = await call(U[0], 'select public.push_get_prefs($1)', [EP(1)]); rec('preferences can be changed', r.v.turn === false && r.v.recap === true, JSON.stringify(r.v))
+    rec('...and the auction choice is kept when not given', r.v.auction === true, JSON.stringify(r.v))
+    await call(U[0], 'select public.push_set_prefs($1,false,true,true,false)', [EP(1)])
+    r = await call(U[0], 'select public.push_get_prefs($1)', [EP(1)]); rec('auction messages can be turned off', r.v.auction === false, JSON.stringify(r.v))
+    r = await call(null, 'select count(*)::int n from public.push_targets($1::uuid[], $2)', [[U[0]], 'auction']); rec('...and then skip that device', r.v === 1, String(r.v ?? r.err))
+    await call(U[0], 'select public.push_set_prefs($1,false,true,true,true)', [EP(1)])
     await call(U[1], 'select public.push_set_prefs($1,true,false,false)', [EP(1)])
     r = await call(U[0], 'select public.push_get_prefs($1)', [EP(1)]); rec('...but only by their owner', r.v.turn === false && r.v.recap === true)
 

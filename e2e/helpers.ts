@@ -4,7 +4,9 @@ import { PASSWORD, USERS, type TestUser } from './users'
 export type Player = { user: TestUser; context: BrowserContext; page: Page }
 
 /** Sign in through the real login page and wait for Home. */
-export async function login(page: Page, user: TestUser): Promise<void> {
+export async function login(page: Page, user: TestUser, options: { tour?: boolean } = {}): Promise<void> {
+  // the first-run welcome tour covers the page; only the test about the tour wants to see it
+  if (!options.tour) await page.addInitScript(() => window.localStorage.setItem('welcome-tour-seen', '1'))
   await page.goto('/auth')
   await page.getByPlaceholder('you@example.com').fill(user.email)
   await page.locator('input[type="password"]').fill(PASSWORD)

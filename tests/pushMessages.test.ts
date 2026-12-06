@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recapMessage, tradeMessage, turnMessage, waiverMessage } from '@/lib/pushMessages'
+import { auctionLiveMessage, outbidMessage, recapMessage, tradeMessage, turnMessage, waiverMessage, wonMessage } from '@/lib/pushMessages'
 
 describe('turnMessage', () => {
   it('tells you it is your pick and opens the draft', () => {
@@ -73,5 +73,20 @@ describe('tradeMessage', () => {
   it('tells the proposer how it went', () => {
     expect(tradeMessage({ ...base, event: 'accepted' }).title).toMatch(/accepted/)
     expect(tradeMessage({ ...base, event: 'rejected' }).body).toMatch(/turned down/)
+  })
+})
+
+describe('auction messages', () => {
+  it('outbid opens the room and stays quiet when you are already looking at it', () => {
+    const m = outbidMessage({ roomId: 'r1', roomName: 'Fri', playerName: 'Phil Salt', amount: '₹2.00 Cr', byName: 'Ravi' })
+    expect(m.title).toBe('You’ve been outbid')
+    expect(m.body).toBe('Phil Salt is now ₹2.00 Cr (Ravi). Tap to bid again.')
+    expect(m.url).toBe('/room/r1')
+    expect(m.quietOnPage).toBe(true)
+  })
+
+  it('won and live open the room too', () => {
+    expect(wonMessage({ roomId: 'r1', roomName: 'Fri', playerName: 'Phil Salt', amount: '₹2.00 Cr' }).body).toBe('Phil Salt is yours for ₹2.00 Cr in Fri.')
+    expect(auctionLiveMessage({ roomId: 'r1', roomName: 'Fri', event: 'ILT20 2026' }).url).toBe('/room/r1')
   })
 })

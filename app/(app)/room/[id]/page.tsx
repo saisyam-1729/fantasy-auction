@@ -11,6 +11,7 @@ import {
 import { DEFAULT_SLABS, describeSlabs, nextBidIncrement, parseSlabs, type SlabConfig } from '@/lib/bidSlabs'
 import { DEFAULT_TIMER_SECONDS } from '@/lib/roomSettings'
 import { auctionHasLeaderboard, eventForInventory } from '@/lib/events'
+import { notifyAuction } from '@/lib/pushClient'
 import { bidButtonLabel, bidButtonState } from '@/lib/bidButton'
 import { DEFAULT_MIN_SQUAD, DEFAULT_MAX_SQUAD, purseLock } from '@/lib/purse'
 import { computeInsights, rivalsStrip } from '@/lib/insights'
@@ -491,6 +492,7 @@ export default function RoomPage() {
       )
       return false
     }
+    notifyAuction(roomId, 'started')
     return true
   }
 
@@ -739,6 +741,7 @@ export default function RoomPage() {
       alert(error.message)
       return
     }
+    if (action === 'sold') notifyAuction(roomId, 'sold')
     await Promise.all([fetchAuctionState(roomId), fetchRoomUsers(roomId), fetchAllPlayers(roomId)])
   }
 
@@ -872,6 +875,7 @@ export default function RoomPage() {
 
     setBidMessage('Bid placed!')
     setTimeout(() => setBidMessage(''), 2000)
+    notifyAuction(roomId, 'bid')
     await fetchAuctionState(roomId)
   }
 
@@ -1045,6 +1049,7 @@ export default function RoomPage() {
       if (!roomId) return
       const { data } = await supabase.rpc('auction_finalize_expired', { p_room_id: roomId })
       if (data === 'sold') {
+        notifyAuction(roomId, 'sold')
         await Promise.all([fetchAuctionState(roomId), fetchRoomUsers(roomId), fetchAllPlayers(roomId)])
       }
     },

@@ -2,7 +2,7 @@
  * Shared building blocks, so pages don't restyle cards, buttons and tabs by hand.
  * Tailwind only; no state except Segmented's click handler.
  */
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ')
@@ -27,7 +27,7 @@ export function Button({
   size = 'md',
   className,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone; size?: 'sm' | 'md' | 'lg' }) {
+}: ComponentProps<'button'> & { tone?: Tone; size?: 'sm' | 'md' | 'lg' }) {
   const sizes = { sm: 'min-h-9 px-3.5 py-1.5 text-[13px]', md: 'min-h-11 px-4 py-2 text-[15px]', lg: 'min-h-12 px-5 py-3 text-base' }
   return (
     <button

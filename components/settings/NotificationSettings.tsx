@@ -19,6 +19,7 @@ type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{
 
 const KINDS: { key: keyof PushPrefs; label: string; hint: string }[] = [
   { key: 'turn', label: 'It’s my pick', hint: 'When you’re on the clock in a draft' },
+  { key: 'auction', label: 'Auction alerts', hint: 'When you’re outbid, win a lot, or an auction goes live' },
   { key: 'recap', label: 'Daily recap', hint: 'Your rank and points after each nightly update' },
   { key: 'waivers', label: 'Waivers and trades', hint: 'Waiver results and trade offers' },
 ]
@@ -39,7 +40,7 @@ export default function NotificationSettings() {
     setEndpoint(sub?.endpoint ?? null)
     if (sub) {
       const { data } = await supabase.rpc('push_get_prefs', { p_endpoint: sub.endpoint })
-      setPrefs((data as PushPrefs | null) ?? { turn: true, recap: true, waivers: true })
+      setPrefs((data as PushPrefs | null) ?? { turn: true, recap: true, waivers: true, auction: true })
     } else {
       setPrefs(null)
     }
@@ -95,7 +96,7 @@ export default function NotificationSettings() {
     if (!endpoint || !prefs) return
     const next = { ...prefs, [key]: on }
     setPrefs(next)
-    const { error } = await supabase.rpc('push_set_prefs', { p_endpoint: endpoint, p_turn: next.turn, p_recap: next.recap, p_waivers: next.waivers })
+    const { error } = await supabase.rpc('push_set_prefs', { p_endpoint: endpoint, p_turn: next.turn, p_recap: next.recap, p_waivers: next.waivers, p_auction: next.auction })
     if (error) setMessage(error.message)
   }
 

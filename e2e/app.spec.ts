@@ -25,3 +25,30 @@ test('a new user sees the guide on Home and can read Help', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Waivers (free agency)' })).toBeVisible()
 })
+
+test('a first-time player gets a welcome tour once, and a checklist that tracks progress', async ({ page }) => {
+  await login(page, USERS[0], { tour: true })
+  const tour = page.getByRole('dialog', { name: 'Welcome tour' })
+  await expect(tour).toBeVisible()
+  await expect(tour.getByText('Fantasy cricket with your friends')).toBeVisible()
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await expect(tour.getByText('Draft or auction')).toBeVisible()
+  await tour.getByRole('button', { name: 'Back' }).click()
+  await expect(tour.getByText('Fantasy cricket with your friends')).toBeVisible()
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await tour.getByRole('button', { name: 'Next' }).click()
+  await expect(tour.getByRole('button', { name: 'Create a room' })).toBeVisible()
+  await expect(tour.getByRole('button', { name: 'Join a room' })).toBeVisible()
+  await tour.getByRole('button', { name: 'Skip' }).click()
+  await expect(tour).toBeHidden()
+
+  // seen once: it does not come back
+  await page.reload()
+  await expect(page.getByText('Hi, e2ea')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Welcome tour' })).toHaveCount(0)
+
+  // the checklist shows real progress
+  await expect(page.getByRole('progressbar', { name: 'Setup progress' })).toBeVisible()
+  await expect(page.getByText('Play your first room')).toBeVisible()
+})

@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Button, Card } from '@/components/ui'
+import { useSession } from '@/components/shell/AppShell'
+import { Button, Card, cx } from '@/components/ui'
+import { VAPID_PUBLIC_KEY, currentSubscription, enablePush, isIos, isStandalone, pushSupported } from '@/lib/pushClient'
 
 const KEY = 'getting-started-dismissed'
 
@@ -14,23 +16,70 @@ function dismissed(): boolean {
   }
 }
 
-const STEPS = [
-  { n: 1, title: 'Pick an event', text: 'IPL, ILT20 or SMAT. ILT20 can be a draft or an auction.', href: '/events', cta: 'Browse events' },
-  { n: 2, title: 'Create or join a room', text: 'Create one and share the invite link, or join with a Room ID and key.', href: '/join', cta: 'Join a room' },
-  { n: 3, title: 'Play it, then watch the board', text: 'After matches are played your team climbs the leaderboard every night.', href: '/help', cta: 'How it works' },
-]
+function Tick({ done }: { done: boolean }) {
+  return (
+    <span aria-hidden className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs font-bold', done ? 'border-emerald-400 bg-emerald-400 text-slate-950' : 'border-white/25 text-transparent')}>
+      ✓
+    </span>
+  )
+}
 
-/** First-time guide on Home. Shown until it is dismissed on this device. */
-export default function GettingStarted() {
+/**
+ * Home checklist for a new player: it ticks itself off as you go (a room joined, alerts on,
+ * app installed) and goes away when everything is done or when it is dismissed on this device.
+ */
+export default function GettingStarted({ hasRoom }: { hasRoom: boolean }) {
+  const { supabase } = useSession()
   // Home only renders this after its data has loaded in the browser, so reading storage here is safe.
   const [hidden, setHidden] = useState(dismissed)
-  if (hidden) return null
+  const [alertsOn, setAlertsOn] = useState<boolean | null>(null)
+  const [installed, setInstalled] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const sub = await currentSubscription()
+      if (!live) return
+      setAlertsOn(Boolean(sub))
+      setInstalled(isStandalone())
+    })()
+    return () => {
+      live = false
+    }
+  }, [])
+
+  const alertsAvailable = pushSupported() && Boolean(VAPID_PUBLIC_KEY)
+  const canAlert = alertsAvailable && !(isIos() && !isStandalone())
+  const steps = [{ key: 'room', done: hasRoom }, ...(alertsAvailable ? [{ key: 'alerts', done: alertsOn === true }] : []), { key: 'install', done: installed }]
+  const doneCount = steps.filter((s) => s.done).length
+  if (hidden || alertsOn === null || doneCount === steps.length) return null
+
+  async function turnOn() {
+    setBusy(true)
+    setMessage('')
+    try {
+      await enablePush(supabase)
+      setAlertsOn(true)
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Could not turn on alerts.')
+    }
+    setBusy(false)
+  }
+
+  const done = (k: string) => steps.find((s) => s.key === k)?.done ?? false
+  const row = 'flex items-center gap-3 rounded-xl border border-white/10 bg-slate-900/40 p-3'
+  const title = (k: string) => cx('block font-semibold', done(k) ? 'text-slate-400 line-through' : 'text-white')
+
   return (
-    <Card as="section" className="mb-4 border-sky-400/40 bg-sky-500/10">
+    <Card as="section" className="mb-4 border-emerald-400/30">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-white">Welcome. Here’s how to get going</h2>
-          <p className="text-sm text-slate-300">Three steps. You can open the full guide any time from Help.</p>
+          <p className="text-sm text-slate-300">
+            {doneCount} of {steps.length} done. The full guide is always under Help.
+          </p>
         </div>
         <button
           type="button"
@@ -48,19 +97,54 @@ export default function GettingStarted() {
           ✕
         </button>
       </div>
-      <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {STEPS.map((s) => (
-          <li key={s.n} className="rounded-xl border border-white/10 bg-slate-900/40 p-3">
-            <p className="text-xs font-bold text-sky-300">STEP {s.n}</p>
-            <p className="font-semibold text-white">{s.title}</p>
-            <p className="mt-1 text-xs text-slate-300">{s.text}</p>
-            <Link href={s.href} className="mt-2 inline-block">
-              <Button size="sm" tone="board">
-                {s.cta}
+      <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Setup progress" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}>
+        <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+      </div>
+
+      <ol className="space-y-2">
+        <li className={row}>
+          <Tick done={done('room')} />
+          <span className="min-w-0 flex-1">
+            <span className={title('room')}>Play your first room</span>
+            <span className="block text-xs text-slate-400">Pick an event and create a room, or join a friend’s with their code.</span>
+          </span>
+          {!done('room') && (
+            <span className="flex shrink-0 gap-2">
+              <Link href="/events">
+                <Button size="sm" tone="board">
+                  Create
+                </Button>
+              </Link>
+              <Link href="/join">
+                <Button size="sm">Join</Button>
+              </Link>
+            </span>
+          )}
+        </li>
+
+        {alertsAvailable && (
+          <li className={row}>
+            <Tick done={done('alerts')} />
+            <span className="min-w-0 flex-1">
+              <span className={title('alerts')}>Turn on alerts</span>
+              <span className="block text-xs text-slate-400">{isIos() && !isStandalone() ? 'On iPhone, add the app to your Home Screen first.' : 'Hear about it when you’re outbid or on the clock.'}</span>
+              {message && <span className="mt-1 block text-xs text-amber-300">{message}</span>}
+            </span>
+            {!done('alerts') && canAlert && (
+              <Button size="sm" tone="draft" disabled={busy} onClick={() => void turnOn()}>
+                {busy ? '…' : 'Turn on'}
               </Button>
-            </Link>
+            )}
           </li>
-        ))}
+        )}
+
+        <li className={row}>
+          <Tick done={done('install')} />
+          <span className="min-w-0 flex-1">
+            <span className={title('install')}>Add it to your home screen</span>
+            <span className="block text-xs text-slate-400">{isIos() ? 'Share, then Add to Home Screen.' : 'Use the Install button further down this page.'}</span>
+          </span>
+        </li>
       </ol>
     </Card>
   )

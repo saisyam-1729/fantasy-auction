@@ -2,7 +2,14 @@
  * The text of each notification. Pure functions, so they are tested and the server
  * routes only decide who gets what.
  */
-export type PushPayload = { title: string; body: string; url: string; tag: string }
+export type PushPayload = {
+  title: string
+  body: string
+  url: string
+  tag: string
+  /** Skip showing it when the app is already open on exactly this page (the screen shows it itself). */
+  quietOnPage?: boolean
+}
 
 function ordinal(n: number): string {
   const v = n % 100
@@ -61,5 +68,35 @@ export function waiverMessage(args: { draftId: string; roomName: string; status:
     body: won ? `${args.roomName}: ${args.addName} joined your team in place of ${args.dropName}.` : `${args.roomName}: ${args.addName}. ${args.note ?? 'Not granted.'}`,
     url: `/draft/${args.draftId}`,
     tag: `waiver-${args.draftId}`,
+  }
+}
+
+export function outbidMessage(args: { roomId: string; roomName: string; playerName: string; amount: string; byName: string }): PushPayload {
+  return {
+    title: 'You’ve been outbid',
+    body: `${args.playerName} is now ${args.amount} (${args.byName}). Tap to bid again.`,
+    url: `/room/${args.roomId}`,
+    tag: `outbid-${args.roomId}`,
+    quietOnPage: true,
+  }
+}
+
+export function wonMessage(args: { roomId: string; roomName: string; playerName: string; amount: string }): PushPayload {
+  return {
+    title: 'You won the lot',
+    body: `${args.playerName} is yours for ${args.amount} in ${args.roomName}.`,
+    url: `/room/${args.roomId}`,
+    tag: `won-${args.roomId}`,
+    quietOnPage: true,
+  }
+}
+
+export function auctionLiveMessage(args: { roomId: string; roomName: string; event: string }): PushPayload {
+  return {
+    title: 'The auction is live',
+    body: `${args.event} auction ${args.roomName} has started. Join in.`,
+    url: `/room/${args.roomId}`,
+    tag: `live-${args.roomId}`,
+    quietOnPage: true,
   }
 }

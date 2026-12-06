@@ -53,6 +53,12 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
     await expect(host.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })
     await expect(c.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })
 
+    // ---- a dropped connection shows a banner, and coming back says so
+    await c.context.setOffline(true)
+    await expect(c.page.getByText(/You’re offline/)).toBeVisible({ timeout: 8000 })
+    await c.context.setOffline(false)
+    await expect(c.page.getByText(/Back online/)).toBeVisible({ timeout: 15_000 })
+
     // ---- the host sells the lot
     await host.page.getByRole('button', { name: /Hammer/ }).click()
     await expect

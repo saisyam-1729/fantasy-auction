@@ -7,7 +7,7 @@ import * as webpush from 'web-push'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { PushPayload } from '@/lib/pushMessages'
 
-export type PushKind = 'turn' | 'recap' | 'waivers'
+export type PushKind = 'turn' | 'recap' | 'waivers' | 'auction'
 
 export function pushConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT)

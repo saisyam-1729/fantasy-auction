@@ -80,10 +80,16 @@ export function useRoomSync(supabase: SupabaseClient, roomId: string | null, ena
     const onVisible = () => {
       if (document.visibilityState === 'visible') h.current.resync()
     }
+    // A short blip can leave the realtime socket joined the whole time, so no new
+    // SUBSCRIBED ever arrives. Once the browser is online and the channel is joined, we are live.
+    const recover = window.setInterval(() => {
+      if (navigator.onLine && channel.state === 'joined') setConnection((c) => (c === 'live' ? c : 'live'))
+    }, 1500)
     window.addEventListener('offline', onOffline)
     window.addEventListener('online', onOnline)
     document.addEventListener('visibilitychange', onVisible)
     return () => {
+      window.clearInterval(recover)
       window.clearTimeout(playersTimer)
       window.removeEventListener('offline', onOffline)
       window.removeEventListener('online', onOnline)

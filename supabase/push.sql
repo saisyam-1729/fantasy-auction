@@ -3,7 +3,7 @@
 -- Run after draft_waivers.sql and auction_fantasy.sql.
 --
 --   push_subscriptions   one row per browser/device a user turned notifications on for,
---                        with their choices (turn / recap / waivers)
+--                        with their choices (turn / recap / waivers / auction)
 --   push_sent            what was already sent, so nothing is sent twice
 --
 -- A signed-in user manages only their own subscriptions through the functions below.
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.push_subscriptions (
   p256dh text NOT NULL,
   auth text NOT NULL,
   user_agent text,
-  prefs jsonb NOT NULL DEFAULT '{"turn": true, "recap": true, "waivers": true}'::jsonb,
+  prefs jsonb NOT NULL DEFAULT '{"turn": true, "recap": true, "waivers": true, "auction": true}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON public.push_subscriptions (user_id);
@@ -81,18 +81,26 @@ $$;
 REVOKE ALL ON FUNCTION public.push_get_prefs(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.push_get_prefs(text) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.push_set_prefs(p_endpoint text, p_turn boolean, p_recap boolean, p_waivers boolean)
+-- (the first version took four arguments; auction messages added a fifth)
+DROP FUNCTION IF EXISTS public.push_set_prefs(text, boolean, boolean, boolean);
+CREATE OR REPLACE FUNCTION public.push_set_prefs(p_endpoint text, p_turn boolean, p_recap boolean, p_waivers boolean, p_auction boolean DEFAULT NULL)
 RETURNS void
 LANGUAGE sql
 SECURITY DEFINER
 SET search_path = public
 AS $$
   UPDATE public.push_subscriptions
-  SET prefs = jsonb_build_object('turn', COALESCE(p_turn, true), 'recap', COALESCE(p_recap, true), 'waivers', COALESCE(p_waivers, true))
+  SET prefs = jsonb_build_object(
+    'turn', COALESCE(p_turn, true),
+    'recap', COALESCE(p_recap, true),
+    'waivers', COALESCE(p_waivers, true),
+    -- left out: keep what the device had (new devices want auction messages)
+    'auction', COALESCE(p_auction, (prefs ->> 'auction')::boolean, true)
+  )
   WHERE endpoint = p_endpoint AND user_id = auth.uid();
 $$;
-REVOKE ALL ON FUNCTION public.push_set_prefs(text, boolean, boolean, boolean) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.push_set_prefs(text, boolean, boolean, boolean) TO authenticated;
+REVOKE ALL ON FUNCTION public.push_set_prefs(text, boolean, boolean, boolean, boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.push_set_prefs(text, boolean, boolean, boolean, boolean) TO authenticated;
 
 -- ---- for the server only (service role) ----
 

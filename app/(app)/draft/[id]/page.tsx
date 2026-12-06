@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
 import DraftRoomView from '@/components/draft/DraftRoomView'
+import ConnectionBanner, { type ConnectionState } from '@/components/room/ConnectionBanner'
 import { Button, Card, Skeleton } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
 import { inviteText } from '@/lib/invite'
@@ -131,6 +132,7 @@ export default function DraftRoomPage() {
 
   // Live updates. Polling runs fast only while the live channel is down.
   const channelUp = useRef(false)
+  const [connection, setConnection] = useState<ConnectionState>('live')
   useEffect(() => {
     const onChange = () => void refresh()
     const channel = supabase
@@ -147,9 +149,13 @@ export default function DraftRoomPage() {
         // was still connecting, or while it was down, was not delivered.
         if (up) onChange()
         channelUp.current = up
+        if (up) setConnection(navigator.onLine ? 'live' : 'offline')
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') setConnection(navigator.onLine ? 'reconnecting' : 'offline')
       })
     let lastPoll = Date.now()
     const timer = window.setInterval(() => {
+      // a short blip can leave the channel joined throughout: once online with it joined, we are live
+      if (channelUp.current && navigator.onLine) setConnection('live')
       const wait = channelUp.current ? SAFETY_POLL_MS : FALLBACK_POLL_MS
       if (Date.now() - lastPoll >= wait) {
         lastPoll = Date.now()
@@ -159,10 +165,19 @@ export default function DraftRoomPage() {
     const onVisible = () => {
       if (document.visibilityState === 'visible') onChange()
     }
+    const onOffline = () => setConnection('offline')
+    const onOnline = () => {
+      setConnection('reconnecting')
+      onChange()
+    }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('offline', onOffline)
+    window.addEventListener('online', onOnline)
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('offline', onOffline)
+      window.removeEventListener('online', onOnline)
       void supabase.removeChannel(channel)
     }
   }, [supabase, id, refresh])
@@ -264,6 +279,8 @@ export default function DraftRoomPage() {
   const playersById = new Map(pool.map((p) => [p.id, p]))
 
   return (
+    <>
+    <ConnectionBanner state={connection} what="the draft" />
     <DraftRoomView
       room={room}
       members={members}
@@ -357,5 +374,6 @@ export default function DraftRoomPage() {
         resetPoints: () => void call('draft_host_reset_points', { p_draft_id: id }, 'Points reset: only points from now on count').then(() => void loadPoints()),
       }}
     />
+    </>
   )
 }

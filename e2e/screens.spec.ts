@@ -46,3 +46,17 @@ for (const [label, size] of [['phone', { width: 390, height: 844 }], ['desktop',
     await context.close()
   })
 }
+
+test('welcome tour on a phone', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  await login(page, USERS[0], { tour: true })
+  await page.getByRole('dialog', { name: 'Welcome tour' }).waitFor()
+  await page.screenshot({ path: 'test-results/shots/phone-tour-1.png' })
+  for (let i = 0; i < 3; i++) await page.getByRole('dialog', { name: 'Welcome tour' }).getByRole('button', { name: 'Next' }).click()
+  await page.screenshot({ path: 'test-results/shots/phone-tour-4.png' })
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: 'test-results/shots/phone-checklist.png' })
+  await context.close()
+})
