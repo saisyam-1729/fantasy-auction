@@ -25,7 +25,8 @@ import PauseBanner from '@/components/room/PauseBanner'
 import HostManager from '@/components/room/HostManager'
 import CloseAuctionDialog from '@/components/room/CloseAuctionDialog'
 import { useHeartbeat } from '@/hooks/useHeartbeat'
-import { useCallSound } from '@/hooks/useCallSound'
+import { buzz, useCallSound } from '@/hooks/useCallSound'
+import AuctionReactions from '@/components/room/AuctionReactions'
 import { goingCall, goingCallLabel } from '@/lib/goingCall'
 import { compareBySets, setInfo, setProgress } from '@/lib/sets'
 import ResultsPanel from '@/components/room/ResultsPanel'
@@ -1101,19 +1102,50 @@ export default function RoomPage() {
       : null
   const showMiniBar = activeTab !== 'auction' && Boolean(bidBtn && auctionState?.is_active && currentPlayer)
 
-  // Buzz the phone when someone takes the lead from you.
+  const cueSound = sound.cue
+  // A new bid: a blip when it is someone else's, a buzz and a falling tone when it takes the lead from you.
   const heldByMeRef = useRef(false)
+  const lastTopRef = useRef<string | null | undefined>(undefined)
+  /** Lots I led at some point this session: if one is sold to me, that is a win to celebrate. */
+  const ledLotsRef = useRef<Set<string>>(new Set())
   useEffect(() => {
-    const holdsNow = Boolean(currentUser && auctionState?.top_bidder_id === currentUser.id)
-    if (heldByMeRef.current && !holdsNow && auctionState?.top_bidder_id) {
-      try {
-        navigator.vibrate?.(200)
-      } catch {
-        // vibration is optional
-      }
+    const top = auctionState?.top_bidder_id ?? null
+    const holdsNow = Boolean(currentUser && top === currentUser.id)
+    if (holdsNow && auctionState?.current_player_id) ledLotsRef.current.add(auctionState.current_player_id)
+    const changed = lastTopRef.current !== undefined && top !== lastTopRef.current
+    if (changed && top && !holdsNow) {
+      if (heldByMeRef.current) {
+        buzz(200)
+        cueSound('outbid')
+      } else cueSound('bid')
     }
     heldByMeRef.current = holdsNow
-  }, [auctionState?.top_bidder_id, currentUser])
+    lastTopRef.current = top
+  }, [auctionState?.top_bidder_id, auctionState?.current_player_id, currentUser, cueSound])
+
+  // The last three seconds of a lot with a bid on it tick.
+  const tickedRef = useRef<number | null>(null)
+  useEffect(() => {
+    const live = Boolean(auctionState?.top_bidder_id) && !auctionState?.is_paused
+    if (live && countdown != null && countdown >= 1 && countdown <= 3 && tickedRef.current !== countdown) cueSound('tick')
+    tickedRef.current = countdown
+  }, [countdown, auctionState?.top_bidder_id, auctionState?.is_paused, cueSound])
+
+  // A lot I led is now mine: fanfare, buzz and a toast, once per lot.
+  const celebratedRef = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!currentUser) return
+    for (const id of ledLotsRef.current) {
+      if (celebratedRef.current.has(id)) continue
+      const lot = allPlayers.find((p) => p.id === id)
+      if (lot?.status === 'SOLD' && lot.sold_to_user_id === currentUser.id) {
+        celebratedRef.current.add(id)
+        cueSound('won')
+        buzz([60, 40, 60, 40, 180])
+        toast(`${lot.player_name} is yours for ${formatMoney(lot.sold_price ?? 0)}`, 'success')
+      }
+    }
+  }, [allPlayers, currentUser, cueSound, toast])
 
   const insights = useMemo(
     () => computeInsights({ users: allUsers, players: allPlayers, minSquad: minSquadSize, maxSquad: maxSquadSize }),
@@ -1681,6 +1713,10 @@ export default function RoomPage() {
                         {describeSlabs(slabs, formatMoney)}
                       </p>
                     </div>
+                  )}
+
+                  {currentUser && roomId && (
+                    <AuctionReactions supabase={supabase} roomId={roomId} name={currentUser.display_name || currentUser.username} />
                   )}
 
                   {bidMessage && (

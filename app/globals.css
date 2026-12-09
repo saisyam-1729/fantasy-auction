@@ -118,6 +118,24 @@ button:not(:disabled):active {
   .toast-in { animation: none; }
 }
 
+/* Auction reactions float up and fade */
+@keyframes react-float {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+  12% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -190px) scale(1); }
+}
+.react-float {
+  animation: react-float 1.9s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes react-fade {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .react-float { animation: react-fade 1.9s linear both; }
+}
+
 /* Visible keyboard focus everywhere */
 :focus-visible {
   outline: 2px solid var(--color-volt);

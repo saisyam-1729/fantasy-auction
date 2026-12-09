@@ -54,6 +54,16 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
       await b.page.waitForTimeout(800)
       await b.page.screenshot({ path: 'test-results/shots/phone-player-sheet.png' })
       await b.page.keyboard.press('Escape')
+      // reactions in flight
+      const react = (e: string) => b.page.getByRole('button', { name: `React ${e}` }).locator('visible=true').first()
+      await react('🔥').scrollIntoViewIfNeeded()
+      for (const e of ['🔥', '👏', '😮']) {
+        await react(e).click()
+        await b.page.waitForTimeout(720)
+      }
+      await react('💸').click()
+      await b.page.waitForTimeout(250)
+      await b.page.screenshot({ path: 'test-results/shots/phone-reactions.png' })
       // the in-app confirm dialog (opened, photographed, then cancelled)
       await host.page.getByRole('button', { name: /^Pass/ }).first().click()
       await host.page.getByRole('alertdialog').waitFor()
@@ -64,6 +74,10 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
     const who = new RegExp(`${code}_e2eb`)
     await expect(host.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })
     await expect(c.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })
+
+    // ---- a reaction from B floats up on C's screen
+    await b.page.getByRole('button', { name: 'React 🔥' }).locator('visible=true').first().click()
+    await expect(c.page.getByRole('img', { name: /e2eb reacted 🔥/ }).first()).toBeAttached({ timeout: 8000 })
 
     // ---- tapping a lot in "Coming up" opens its profile
     await c.page.getByRole('button', { name: /open profile/ }).locator('visible=true').first().click()
@@ -97,6 +111,8 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
         { timeout: 15_000 }
       )
       .toBe(1)
+    // the buyer gets a moment of their own
+    await expect(b.page.getByText(/is yours for/)).toBeVisible({ timeout: 15_000 })
     // everyone's screen moves on to the next lot
     await expect(c.page.getByText('1 / 2').first()).toBeVisible({ timeout: 10_000 }).catch(() => {})
 
