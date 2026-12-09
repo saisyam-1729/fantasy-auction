@@ -64,11 +64,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const live = pathname.startsWith('/room/') || pathname.startsWith('/draft/')
 
   return (
-    <div className="min-h-dvh bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <div className="app-frame min-h-dvh bg-slate-950 text-slate-100">
+      <header className="site-header sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:px-4 lg:px-6">
           <Link href="/dashboard" className="mr-2 flex items-center gap-2 whitespace-nowrap sm:mr-6" aria-label="Fantasy Cricket home">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500 font-display text-lg font-extrabold text-slate-950">FC</span>
+            <span className="brand-badge grid h-8 w-8 place-items-center rounded-lg bg-emerald-500 font-display text-lg font-extrabold text-slate-950">FC</span>
             <span className="hidden font-display text-xl font-extrabold uppercase tracking-wide text-white sm:inline">Fantasy Cricket</span>
           </Link>
           <nav className="hidden flex-1 gap-1 md:flex" aria-label="Main">
@@ -91,8 +91,27 @@ export default function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <span className="flex-1 md:hidden" />
-          {session && <span className="hidden max-w-[12rem] truncate text-sm text-slate-400 md:block">{session.username}</span>}
-          <button type="button" onClick={() => void logout()} className="rounded-lg px-3 py-2 font-display text-sm font-bold uppercase tracking-wider text-slate-300 hover:bg-white/10 hover:text-white">
+          {session && (
+            <Link
+              href="/profile"
+              aria-label="Your profile"
+              aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
+              className={cx(
+                'flex items-center gap-2 rounded-lg px-1.5 py-1 transition hover:bg-white/10',
+                pathname.startsWith('/profile') ? 'text-emerald-300' : 'text-slate-300 hover:text-white'
+              )}
+            >
+              <span className="grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/10 font-display text-base font-bold uppercase text-white">
+                {session.username.slice(0, 1)}
+              </span>
+              <span className="hidden max-w-[12rem] truncate text-sm md:block">{session.username}</span>
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="hidden rounded-lg px-3 py-2 font-display text-sm font-bold uppercase tracking-wider text-slate-300 hover:bg-white/10 hover:text-white md:block"
+          >
             Log out
           </button>
         </div>

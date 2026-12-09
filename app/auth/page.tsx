@@ -114,7 +114,7 @@ export default function AuthPage() {
       
       <div className="relative bg-slate-900 border border-white/10 rounded-2xl w-full max-w-md p-8">
         <div className="text-center mb-8">
-          <div className="mb-4 inline-grid h-14 w-14 place-items-center rounded-xl bg-emerald-500 font-display text-3xl font-extrabold text-slate-950">FC</div>
+          <div className="brand-badge mb-4 inline-grid h-14 w-14 place-items-center rounded-xl bg-emerald-500 font-display text-3xl font-extrabold text-slate-950">FC</div>
           <h1 className="mb-2 text-4xl font-extrabold text-white">Fantasy Cricket</h1>
           <p className="text-slate-300 text-sm">
             {showResetPassword 

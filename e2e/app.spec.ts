@@ -52,3 +52,45 @@ test('a first-time player gets a welcome tour once, and a checklist that tracks 
   await expect(page.getByRole('progressbar', { name: 'Setup progress' })).toBeVisible()
   await expect(page.getByText('Play your first room')).toBeVisible()
 })
+
+test('the profile page shows your record and lets you sign out on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await login(page, USERS[0])
+  await page.getByRole('link', { name: 'Your profile' }).click()
+  await page.waitForURL('**/profile')
+  await expect(page.getByRole('heading', { name: 'e2ea' })).toBeVisible()
+  await expect(page.getByText(/Your rooms|No rooms yet/).first()).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await page.waitForURL('**/auth')
+})
+
+test('the festive look is on over the holidays, can be turned off, and is gone after 5 January', async ({ browser }) => {
+  const html = (p: import('@playwright/test').Page) => p.locator('html')
+
+  // 20 December: on, with the greeting on Home
+  const winter = await browser.newContext()
+  const page = await winter.newPage()
+  await page.clock.setFixedTime(new Date(2026, 11, 20, 12, 0))
+  await login(page, USERS[0])
+  await expect(html(page)).toHaveAttribute('data-season', 'xmas')
+  await expect(page.getByText('The IPL auction is here')).toBeVisible()
+
+  // a player can switch it off for their device
+  await page.getByRole('link', { name: 'Your profile' }).click()
+  await page.getByRole('button', { name: 'Turn off' }).click()
+  await expect(html(page)).not.toHaveAttribute('data-season', 'xmas')
+  await page.getByRole('button', { name: 'Turn on' }).click()
+  await expect(html(page)).toHaveAttribute('data-season', 'xmas')
+  await winter.close()
+
+  // 6 January: back to the usual look, nothing to switch
+  const after = await browser.newContext()
+  const later = await after.newPage()
+  await later.clock.setFixedTime(new Date(2027, 0, 6, 9, 0))
+  await login(later, USERS[0])
+  await expect(html(later)).not.toHaveAttribute('data-season', 'xmas')
+  await expect(later.getByText('The IPL auction is here')).toHaveCount(0)
+  await later.goto('/profile')
+  await expect(later.getByText('Festive look')).toHaveCount(0)
+  await after.close()
+})

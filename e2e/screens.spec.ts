@@ -15,6 +15,7 @@ const PAGES: [string, string][] = [
   ['leagues', '/leagues'],
   ['leaderboard', '/leaderboard'],
   ['help', '/help'],
+  ['profile', '/profile'],
   ['draft-drafting', '/dev/draft-preview?state=drafting'],
   ['draft-lobby', '/dev/draft-preview?state=lobby'],
   ['draft-done', '/dev/draft-preview?state=done'],

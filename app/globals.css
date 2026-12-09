@@ -166,3 +166,98 @@ button:not(:disabled):active {
     animation: none;
   }
 }
+
+/* =============================================================================
+   Festive look (Christmas and New Year). Applies only while html[data-season="xmas"],
+   which components/season/Festive.tsx sets between the dates in lib/season.ts.
+   Without that attribute, nothing below changes anything.
+   ============================================================================= */
+html[data-season='xmas'] {
+  /* the accent turns holly green, focus rings gold */
+  --color-emerald-200: #c8f7d4;
+  --color-emerald-300: #7ee2a1;
+  --color-emerald-400: #3fcf78;
+  --color-emerald-500: #22b45f;
+  --color-emerald-600: #178a47;
+  --color-volt: #f6c453;
+}
+
+/* a warm red and green glow behind the app */
+html[data-season='xmas'] .app-frame {
+  background-image:
+    radial-gradient(60rem 26rem at 0% -8%, rgb(190 18 60 / 0.2), transparent 60%),
+    radial-gradient(48rem 24rem at 100% -6%, rgb(34 180 95 / 0.14), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* string lights under the header */
+html[data-season='xmas'] .site-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 9px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 6px 5px, #ef4444 0 2.6px, transparent 3.3px),
+    radial-gradient(circle at 18px 5px, #facc15 0 2.6px, transparent 3.3px),
+    radial-gradient(circle at 30px 5px, #22c55e 0 2.6px, transparent 3.3px),
+    radial-gradient(circle at 42px 5px, #38bdf8 0 2.6px, transparent 3.3px);
+  background-size: 48px 9px;
+  background-repeat: repeat-x;
+  filter: drop-shadow(0 0 3px rgb(250 204 21 / 0.45));
+  animation: lights-twinkle 2.2s ease-in-out infinite alternate;
+}
+@keyframes lights-twinkle {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+
+/* the FC badge goes red with a Santa hat */
+.brand-badge {
+  position: relative;
+}
+html[data-season='xmas'] .brand-badge {
+  background-color: #d6283c;
+  color: #fff;
+}
+html[data-season='xmas'] .brand-badge::before {
+  content: '';
+  position: absolute;
+  width: 70%;
+  height: 62%;
+  top: -40%;
+  right: -26%;
+  pointer-events: none;
+  transform: rotate(16deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath d='M4 22C8 10 16 3 26 6l-4 6c-2 4 0 8 2 10z' fill='%23e11d48'/%3E%3Crect x='2' y='19' width='24' height='7' rx='3.5' fill='%23f8fafc'/%3E%3Ccircle cx='27' cy='6' r='4' fill='%23f8fafc'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* light snow, behind the header, tab bar and dialogs; never in the way of a tap */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgb(255 255 255 / 0.6);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+@keyframes snow-fall {
+  from { transform: translate3d(0, -12px, 0); }
+  to { transform: translate3d(var(--drift, 0px), 105vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+  html[data-season='xmas'] .site-header::after { animation: none; }
+}

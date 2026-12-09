@@ -11,6 +11,7 @@ import { buildRecap, type Recap } from '@/lib/recap'
 import RecapCard from '@/components/recap/RecapCard'
 import GettingStarted from '@/components/onboarding/GettingStarted'
 import WelcomeTour from '@/components/onboarding/WelcomeTour'
+import FestiveBanner from '@/components/season/FestiveBanner'
 import NotificationSettings from '@/components/settings/NotificationSettings'
 import MatchDayCard, { type MyPlayersForEvent } from '@/components/matchday/MatchDayCard'
 import type { Fixture } from '@/lib/fixtures'
@@ -167,6 +168,7 @@ export default function HomePage() {
         }
       />
 
+      {rooms != null && <FestiveBanner />}
       {rooms != null && rooms.length === 0 && <WelcomeTour />}
       {rooms != null && <GettingStarted hasRoom={rooms.length > 0} />}
 

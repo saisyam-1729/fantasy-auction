@@ -195,6 +195,18 @@ test('a full draft: create, invite, wheel, snake picks, leaderboard, waivers, de
     await host.page.getByRole('button', { name: 'Delete league' }).click()
     await host.page.getByRole('button', { name: 'Delete for everyone' }).click()
     await host.page.waitForURL('**/leagues')
+
+    // ---- the draft is on the host's profile, with a finish
+    await host.page.goto('/profile')
+    await expect(host.page.getByText('Your rooms')).toBeVisible({ timeout: 20_000 })
+    await expect(host.page.getByText(/of 3/).first()).toBeVisible()
+    if (process.env.SHOTS) {
+      await host.page.setViewportSize({ width: 390, height: 844 })
+      await host.page.waitForTimeout(400)
+      await host.page.screenshot({ path: 'test-results/shots/phone-profile-filled.png', fullPage: true })
+      await host.page.setViewportSize({ width: 1280, height: 720 })
+    }
+
     await host.page.goto(draftUrl)
     await host.page.getByText('Host tools').click()
 
