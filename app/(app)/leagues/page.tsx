@@ -7,12 +7,13 @@ import { useSession } from '@/components/shell/AppShell'
 import { Badge, Button, Card, PageHeader, inputClass, SkeletonList } from '@/components/ui'
 import { parseInviteHash } from '@/lib/invite'
 import type { LeagueListItem } from '@/lib/leagues'
+import { useCachedState } from '@/hooks/useCachedState'
 
 /** Season leagues: a running total for a friend group across drafts and auctions. */
 export default function LeaguesPage() {
   const router = useRouter()
-  const { supabase } = useSession()
-  const [leagues, setLeagues] = useState<LeagueListItem[] | null>(null)
+  const { supabase, user } = useSession()
+  const [leagues, setLeagues] = useCachedState<LeagueListItem[] | null>(`leagues:${user.id}`, null)
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [key, setKey] = useState('')
@@ -23,7 +24,7 @@ export default function LeaguesPage() {
   const load = useCallback(async () => {
     const { data } = await supabase.rpc('my_leagues')
     setLeagues(((data ?? []) as LeagueListItem[]).map((l) => ({ ...l, members: Number(l.members), rooms: Number(l.rooms) })))
-  }, [supabase])
+  }, [supabase, setLeagues])
 
   useEffect(() => {
     void load()

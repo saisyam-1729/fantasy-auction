@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
+import { useSession } from '@/components/shell/AppShell'
+import { useCachedState } from '@/hooks/useCachedState'
 import { auctionHasLeaderboard, eventForInventory, poolLabel } from '@/lib/events'
 import { PageHeader, SkeletonList, EmptyState } from '@/components/ui'
 
@@ -11,8 +12,8 @@ type MyEvent = { kind: 'draft' | 'auction'; id: string; code: string; name: stri
 /** The Leaderboard tab: sub-tabs (Events for now) listing the events you took part in. */
 export default function LeaderboardHome() {
   const router = useRouter()
-  const [supabase] = useState(() => createClient())
-  const [events, setEvents] = useState<MyEvent[] | null>(null)
+  const { supabase, user } = useSession()
+  const [events, setEvents] = useCachedState<MyEvent[] | null>(`boards:${user.id}`, null)
 
   useEffect(() => {
     let live = true
@@ -46,7 +47,7 @@ export default function LeaderboardHome() {
     return () => {
       live = false
     }
-  }, [supabase])
+  }, [supabase, setEvents])
 
   return (
     <div className="mx-auto max-w-6xl">

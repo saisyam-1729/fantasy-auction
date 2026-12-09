@@ -60,6 +60,10 @@ export function normName(s: string): string {
 export const NAME_ALIASES: Record<string, string> = {
   // the points page also lists him as "Masood Gurbaz" next to "Masood Ul Rahman Gurbaz": the second spelling is ignored
   'masood gurbaz': 'masood ul rahman gurbaz',
+  // ILT20 2026: the points page uses these spellings (found unmatched in the sync log, 2026-12-10)
+  'hasan nawaz': 'hassan nawaz',
+  'am ghazanfar': 'allah ghazanfar',
+  'philip salt': 'phil salt',
 }
 
 /**

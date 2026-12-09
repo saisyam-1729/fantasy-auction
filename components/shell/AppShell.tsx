@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Skeleton, cx } from '@/components/ui'
 import { BoardIcon, EventsIcon, HelpIcon, HomeIcon, LeaguesIcon } from '@/components/shell/icons'
 import { FeedbackProvider } from '@/components/ui/feedback'
+import { clearCachedState } from '@/hooks/useCachedState'
 
 type Session = { user: User; supabase: SupabaseClient; username: string }
 
@@ -55,8 +56,25 @@ export default function AppShell({ children }: { children: ReactNode }) {
     }
   }, [supabase, router])
 
+  // once signed in and idle, get the other tabs ready so switching to them is instant
+  const signedIn = Boolean(session)
+  useEffect(() => {
+    if (!signedIn) return
+    const go = () => {
+      for (const href of [...NAV.map((n) => n.href), '/profile']) router.prefetch(href)
+    }
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number; cancelIdleCallback?: (id: number) => void }
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(go)
+      return () => w.cancelIdleCallback?.(id)
+    }
+    const t = window.setTimeout(go, 1200)
+    return () => window.clearTimeout(t)
+  }, [signedIn, router])
+
   async function logout() {
     await supabase.auth.signOut()
+    clearCachedState()
     router.push('/auth')
   }
 

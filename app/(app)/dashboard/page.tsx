@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
+import { useCachedState } from '@/hooks/useCachedState'
+import PullToRefresh from '@/components/ui/PullToRefresh'
 import Link from 'next/link'
 import { useSession } from '@/components/shell/AppShell'
 import { Badge, Button, Card, PageHeader, SkeletonList } from '@/components/ui'
@@ -41,20 +43,21 @@ const DRAFT_STATUS: Record<DraftStatus, [string, RoomItem['tone']]> = {
 export default function HomePage() {
   const router = useRouter()
   const { supabase, user, username } = useSession()
-  const [rooms, setRooms] = useState<RoomItem[] | null>(null)
-  const [standings, setStandings] = useState<Standing[] | null>(null)
-  const [recaps, setRecaps] = useState<RecapItem[]>([])
-  const [fixtures, setFixtures] = useState<Fixture[]>([])
-  const [mine, setMine] = useState<MyPlayersForEvent[]>([])
+  // remembered for this tab, so coming back to Home shows the last view at once while it refreshes
+  const k = `home:${user.id}:`
+  const [rooms, setRooms] = useCachedState<RoomItem[] | null>(k + 'rooms', null)
+  const [standings, setStandings] = useCachedState<Standing[] | null>(k + 'standings', null)
+  const [recaps, setRecaps] = useCachedState<RecapItem[]>(k + 'recaps', [])
+  const [fixtures, setFixtures] = useCachedState<Fixture[]>(k + 'fixtures', [])
+  const [mine, setMine] = useCachedState<MyPlayersForEvent[]>(k + 'mine', [])
 
-  useEffect(() => {
-    let live = true
-    void (async () => {
+  const load = useCallback(
+    async (alive: () => boolean) => {
       const [drafts, auctions] = await Promise.all([
         supabase.from('draft_rooms').select('id, room_code, name, pool, status, created_at').order('created_at', { ascending: false }).limit(30),
         supabase.from('rooms').select('id, room_id, room_name, player_inventory_type, created_at').order('created_at', { ascending: false }).limit(30),
       ])
-      if (!live) return
+      if (!alive()) return
       const items: RoomItem[] = [
         ...(drafts.data ?? []).map((d) => {
           const [status, tone] = DRAFT_STATUS[d.status as DraftStatus] ?? ['', 'grey']
@@ -92,7 +95,7 @@ export default function HomePage() {
           ? supabase.from('draft_members').select('id, username, team_name, team_emoji, team_color').in('draft_id', started.map((d) => d.id))
           : Promise.resolve({ data: [] }),
       ])
-      if (!live) return
+      if (!alive()) return
       const identity = new Map(((teamRows.data ?? []) as { id: string; username: string; team_name: string | null; team_emoji: string | null; team_color: string | null }[]).map((t) => [t.id, t]))
       const label = (row: { member_id: string; username: string }) => {
         const t = identity.get(row.member_id)
@@ -102,7 +105,7 @@ export default function HomePage() {
       const recapItems: RecapItem[] = []
       const myPlayers: MyPlayersForEvent[] = []
       const fx = await supabase.from('fixtures').select('match_id, team_a, team_b, starts_at').order('starts_at').limit(40)
-      if (!live) return
+      if (!alive()) return
       setFixtures((fx.data ?? []) as Fixture[])
       for (const { d, board } of boards) {
         const me = board?.rows.find((r) => r.user_id === user.id)
@@ -145,14 +148,31 @@ export default function HomePage() {
       setStandings(standing)
       setRecaps(recapItems)
       setMine(myPlayers)
-    })()
+    },
+    [supabase, user.id, setRooms, setStandings, setRecaps, setFixtures, setMine]
+  )
+
+  useEffect(() => {
+    let live = true
+    void load(() => live)
+    // coming back to the app (switching apps, unlocking the phone) brings Home up to date
+    let last = Date.now()
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < 30_000) return
+      last = Date.now()
+      void load(() => live)
+    }
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       live = false
+      document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [supabase, user.id])
+  }, [load])
+
+  const refresh = useCallback(() => load(() => true), [load])
 
   return (
-    <div>
+    <PullToRefresh onRefresh={refresh}>
       <PageHeader
         title={`Hi, ${username}`}
         subtitle="Your rooms, your standings, and new events."
@@ -273,6 +293,6 @@ export default function HomePage() {
           </Card>
         </div>
       </div>
-    </div>
+    </PullToRefresh>
   )
 }

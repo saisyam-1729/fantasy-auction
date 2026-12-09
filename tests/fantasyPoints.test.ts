@@ -149,3 +149,27 @@ describe('name aliases', () => {
     expect(r.unmatched).toEqual([])
   })
 })
+
+describe('ILT20 2026 spellings on the points page', () => {
+  it('match the squad names', () => {
+    const pool = [
+      { id: 1, team: 'Desert Vipers', player_name: 'Hassan Nawaz' },
+      { id: 2, team: 'MI Emirates', player_name: 'Allah Ghazanfar' },
+      { id: 3, team: 'Dubai Capitals', player_name: 'Phil Salt' },
+    ]
+    const { matched, unmatched } = matchPoints(
+      [
+        { name: 'Hasan Nawaz', team: 'Desert Vipers', points: 88, matches: 4 },
+        { name: 'AM Ghazanfar', team: 'MI Emirates', points: 60, matches: 3 },
+        { name: 'Philip Salt', team: 'Dubai Capitals', points: 58, matches: 2 },
+      ],
+      pool
+    )
+    expect(unmatched).toEqual([])
+    expect(matched.map((m) => [m.player_id, m.points])).toEqual([
+      [1, 88],
+      [2, 60],
+      [3, 58],
+    ])
+  })
+})

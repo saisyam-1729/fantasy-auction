@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { clearCachedState, useCachedState } from '@/hooks/useCachedState'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
@@ -19,7 +20,7 @@ type Loaded = { records: RoomRecord[]; players: MyPlayer[] }
 export default function ProfilePage() {
   const router = useRouter()
   const { supabase, user, username } = useSession()
-  const [data, setData] = useState<Loaded | null>(null)
+  const [data, setData] = useCachedState<Loaded | null>(`profile:${user.id}`, null)
   const festive = useFestiveLook()
 
   useEffect(() => {
@@ -98,10 +99,11 @@ export default function ProfilePage() {
     return () => {
       live = false
     }
-  }, [supabase, user.id])
+  }, [supabase, user.id, setData])
 
   async function logout() {
     await supabase.auth.signOut()
+    clearCachedState()
     router.push('/auth')
   }
 

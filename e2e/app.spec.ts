@@ -94,3 +94,38 @@ test('the festive look is on over the holidays, can be turned off, and is gone a
   await expect(later.getByText('Festive look')).toHaveCount(0)
   await after.close()
 })
+
+test('Home comes back instantly from another tab, and pull-to-refresh reloads it on a phone', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await ctx.newPage()
+  await login(page, USERS[0])
+  const rooms = page.locator('section', { has: page.getByRole('heading', { name: 'Your rooms' }) })
+  await expect(rooms.getByText(/Nothing yet|Pick an event/).or(rooms.getByRole('link').first())).toBeVisible({ timeout: 20_000 })
+  const before = (await rooms.textContent()) ?? ''
+
+  // slow the room lists right down: the remembered view must still show at once
+  await page.route('**/rest/v1/draft_rooms**', async (route) => {
+    await new Promise((r) => setTimeout(r, 6000))
+    await route.continue().catch(() => {})
+  })
+  await page.getByRole('link', { name: 'Leagues', exact: true }).click()
+  await page.waitForURL('**/leagues')
+  await page.getByRole('link', { name: 'Fantasy Cricket home' }).click()
+  await page.waitForURL('**/dashboard')
+  await expect(rooms).toHaveText(before, { timeout: 1500 })
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+
+  // pull down from the top with a finger
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const cdp = await ctx.newCDPSession(page)
+  const touch = (type: string, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y }] } as never)
+  const reloaded = page.waitForRequest((r) => r.url().includes('/rest/v1/draft_rooms'), { timeout: 10_000 })
+  await touch('touchStart', 140)
+  for (let y = 160; y <= 420; y += 20) await touch('touchMove', y)
+  await expect(page.getByText('Release to refresh')).toBeVisible()
+  await touch('touchEnd', 420)
+  await reloaded
+  await expect(page.getByText(/Refreshing/)).toHaveCount(0, { timeout: 15_000 })
+  await ctx.close()
+})
