@@ -12,6 +12,7 @@ import { DEFAULT_SLABS, describeSlabs, nextBidIncrement, parseSlabs, type SlabCo
 import { DEFAULT_TIMER_SECONDS } from '@/lib/roomSettings'
 import { auctionHasLeaderboard, eventForInventory } from '@/lib/events'
 import { notifyAuction } from '@/lib/pushClient'
+import { useConfirm, useToast } from '@/components/ui/feedback'
 import { bidButtonLabel, bidButtonState } from '@/lib/bidButton'
 import { DEFAULT_MIN_SQUAD, DEFAULT_MAX_SQUAD, purseLock } from '@/lib/purse'
 import { computeInsights, rivalsStrip } from '@/lib/insights'
@@ -53,6 +54,8 @@ import {
 export default function RoomPage() {
   const params = useParams()
   const router = useRouter()
+  const toast = useToast()
+  const confirm = useConfirm()
   const supabase = createClient()
   
   const [loading, setLoading] = useState(true)
@@ -133,7 +136,7 @@ export default function RoomPage() {
 
       if (roomError || !room) {
         console.error('Room not found:', roomError)
-        alert('Room not found')
+        toast('That room no longer exists.', 'error')
         router.push('/dashboard')
         return
       }
@@ -222,7 +225,7 @@ export default function RoomPage() {
 
       if (!roomUser) {
         console.error('User not found in room after', maxAttempts, 'attempts')
-        alert('You are not in this room. Please join first.')
+        toast('You are not in this room yet. Join it with its code first.', 'error')
         router.push('/dashboard')
         return
       }
@@ -260,7 +263,7 @@ export default function RoomPage() {
 
     } catch (error: unknown) {
       console.error('Init error:', error)
-      alert('Error loading room: ' + (error instanceof Error ? error.message : String(error)))
+      toast('Could not open the room: ' + (error instanceof Error ? error.message : String(error)), 'error')
       router.push('/dashboard')
     }
   }
@@ -484,12 +487,8 @@ export default function RoomPage() {
     if (!roomId) return false
     const { error } = await supabase.rpc('auction_start_first_lot', { p_room_id: roomId })
     if (error) {
-      console.error('startAuction:', error.message)
-      alert(
-        'Could not start: ' +
-          error.message +
-          '\n\nRun supabase/auction_manual_and_filters.sql in Supabase (adds auction_start_first_lot + filters).'
-      )
+      // another screen started it a moment earlier: nothing to tell anyone
+      if (!/already active/i.test(error.message)) toast('Could not start the auction: ' + error.message, 'error')
       return false
     }
     notifyAuction(roomId, 'started')
@@ -605,7 +604,7 @@ export default function RoomPage() {
       // Query worked but the room is no longer visible: it was deleted.
       if (!error && !leavingRef.current) {
         leavingRef.current = true
-        alert('This room was deleted by the host.')
+        toast('The host deleted this room.', 'error')
         router.push('/dashboard')
       }
       return
@@ -655,11 +654,7 @@ export default function RoomPage() {
       p_paused: paused,
     })
     if (error) {
-      alert(
-        (paused ? 'Could not pause: ' : 'Could not resume: ') +
-          error.message +
-          '\n\nRun supabase/auction_pause.sql in the Supabase SQL Editor.'
-      )
+      toast((paused ? 'Could not pause: ' : 'Could not resume: ') + error.message, 'error')
       return
     }
     await fetchAuctionState(roomId)
@@ -673,7 +668,7 @@ export default function RoomPage() {
       p_on: on,
     })
     if (error) {
-      alert(error.message)
+      toast(error.message, 'error')
       return
     }
     await fetchRoomUsers(roomId)
@@ -682,9 +677,11 @@ export default function RoomPage() {
   async function hostTransfer(user: RoomUser) {
     if (!roomId || (!currentUser?.is_admin && !canUseHostControls)) return
     if (
-      !window.confirm(
-        `Make ${user.display_name} the host? You stay a co-host, so you keep your controls and can hand it back.`
-      )
+      !(await confirm({
+        title: `Make ${user.display_name} the host?`,
+        body: 'You stay a co-host, so you keep your controls and can hand it back.',
+        confirmLabel: 'Make host',
+      }))
     )
       return
     const { error } = await supabase.rpc('admin_transfer_host', {
@@ -692,7 +689,7 @@ export default function RoomPage() {
       p_room_user_id: user.id,
     })
     if (error) {
-      alert(error.message)
+      toast(error.message, 'error')
       return
     }
     await Promise.all([fetchRoomUsers(roomId), fetchSquadSizes(roomId)])
@@ -701,21 +698,25 @@ export default function RoomPage() {
   async function hostDeleteRoom() {
     if (!roomId || (!currentUser?.is_admin && !canUseHostControls)) return
     if (
-      !window.confirm(
-        'Delete this room for everyone? Players, squads, bids and results are removed and this cannot be undone.'
-      )
+      !(await confirm({
+        title: 'Delete this room?',
+        body: 'Players, squads, bids and results are removed for everyone. This cannot be undone.',
+        confirmLabel: 'Delete room',
+        danger: true,
+      }))
     )
       return
     const { data, error } = await supabase.from('rooms').delete().eq('id', roomId).select('id')
     if (error) {
-      alert('Could not delete the room: ' + error.message)
+      toast('Could not delete the room: ' + error.message, 'error')
       return
     }
     if (!data || data.length === 0) {
-      alert('Only the room owner can delete the room.')
+      toast('Only the room owner can delete the room.', 'error')
       return
     }
     leavingRef.current = true
+    toast('Room deleted.', 'success')
     router.push('/dashboard')
   }
 
@@ -724,7 +725,7 @@ export default function RoomPage() {
     setShowCloseDialog(false)
     const { error } = await supabase.rpc('auction_close', { p_room_id: roomId, p_message: message })
     if (error) {
-      alert('Could not close the auction: ' + error.message + '\n\nRun npm run db:apply (pause_close_away.sql).')
+      toast('Could not close the auction: ' + error.message, 'error')
       return
     }
     await fetchAuctionState(roomId)
@@ -738,7 +739,7 @@ export default function RoomPage() {
       p_action: action,
     })
     if (error) {
-      alert(error.message)
+      toast(error.message, 'error')
       return
     }
     if (action === 'sold') notifyAuction(roomId, 'sold')
@@ -748,14 +749,17 @@ export default function RoomPage() {
   async function hostUndoLastSale() {
     if (!roomId || (!currentUser?.is_admin && !canUseHostControls)) return
     if (
-      !window.confirm(
-        'Undo the last sale? The buyer gets the money and the slot back, and that lot reopens (paused) at the price it sold for. Any bids on the current lot are discarded.'
-      )
+      !(await confirm({
+        title: 'Undo the last sale?',
+        body: 'The buyer gets the money and the slot back, and that lot reopens (paused) at the price it sold for. Bids on the current lot are discarded.',
+        confirmLabel: 'Undo sale',
+        danger: true,
+      }))
     )
       return
     const { error } = await supabase.rpc('auction_undo_last_sale', { p_room_id: roomId })
     if (error) {
-      alert(error.message)
+      toast(error.message, 'error')
       return
     }
     await Promise.all([fetchAuctionState(roomId), fetchRoomUsers(roomId), fetchAllPlayers(roomId)])
@@ -774,17 +778,11 @@ export default function RoomPage() {
       .maybeSingle()
 
     if (error) {
-      alert(
-        'Could not update ready state: ' +
-          error.message +
-          ' — In Supabase → SQL Editor, run the file supabase/FIX_READY_BUTTON.sql (one paste).'
-      )
+      toast('Could not update your ready state: ' + error.message, 'error')
       return
     }
     if (!data) {
-      alert(
-        'Ready state did not save (no row updated). Run supabase/FIX_READY_BUTTON.sql in the SQL Editor.'
-      )
+      toast('Your ready state did not save. Try again.', 'error')
       return
     }
     setCurrentUser(mergeRoomUserRow({ ...currentUser, ready_to_start: next }))
@@ -792,22 +790,24 @@ export default function RoomPage() {
 
   async function handleRestartAuction() {
     if (!roomId || (!currentUser?.is_admin && !canUseHostControls)) return
-    const ok = window.confirm(
-      'Reset this room’s auction completely?\n\n' +
-        '• Stops the live auction\n' +
-        '• All players go back to UNSOLD\n' +
-        '• Clears squads, spends, and bid history for this room\n\n' +
-        'Everyone stays in the room; you can start again when ready.'
-    )
+    const ok = await confirm({
+      title: 'Reset the whole auction?',
+      body: (
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Stops the live auction</li>
+          <li>Every player goes back to unsold</li>
+          <li>Clears squads, spends and bid history</li>
+          <li>Everyone stays in the room, ready to start again</li>
+        </ul>
+      ),
+      confirmLabel: 'Reset auction',
+      danger: true,
+    })
     if (!ok) return
 
     const { error } = await supabase.rpc('restart_room_auction', { p_room_id: roomId })
     if (error) {
-      alert(
-        'Could not reset: ' +
-          error.message +
-          '\n\nRun supabase/restart_room_auction.sql in the Supabase SQL Editor if this function is missing.'
-      )
+      toast('Could not reset: ' + error.message, 'error')
       return
     }
 
@@ -1560,13 +1560,13 @@ export default function RoomPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            if (
-                              !window.confirm(
-                                'Pass this player? No sale — next lot (or end) using your filters.'
-                              )
-                            )
-                              return
-                            void hostHammer('pass')
+                            void confirm({
+                              title: 'Pass this player?',
+                              body: 'No sale. The auction moves to the next lot, or ends if none are left.',
+                              confirmLabel: 'Pass',
+                            }).then((ok) => {
+                              if (ok) void hostHammer('pass')
+                            })
                           }}
                           disabled={auctionState.is_paused}
                           className="px-4 py-2 rounded-xl bg-slate-600 hover:bg-slate-500 text-white text-sm font-semibold border border-slate-400/50 disabled:opacity-40 disabled:cursor-not-allowed"

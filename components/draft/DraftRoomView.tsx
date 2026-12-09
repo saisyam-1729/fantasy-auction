@@ -69,7 +69,6 @@ export type DraftRoomViewProps = {
   pool: DraftPoolPlayer[]
   userId: string
   busy: boolean
-  notice: { text: string; bad?: boolean } | null
   actions: DraftActions
   /** The viewer's private, ordered shortlist (members only). */
   wishlist?: WishlistProps
@@ -99,7 +98,7 @@ type Tab = 'pool' | 'teams' | 'log'
  * Laptop (lg): the pool sits beside the teams; Teams and Picks share the right side.
  * Wide (2xl): pool, teams and the pick feed are all visible at once.
  */
-export default function DraftRoomView({ room, members, picks, pool, userId, busy, notice, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [], trades = [], feed }: DraftRoomViewProps) {
+export default function DraftRoomView({ room, members, picks, pool, userId, busy, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [], trades = [], feed }: DraftRoomViewProps) {
   const [tab, setTab] = useState<Tab>('pool')
   const [rightTab, setRightTab] = useState<'teams' | 'log'>('teams')
   const [panel, setPanel] = useState<'team' | 'captains' | 'waivers' | 'trades' | null>(null)
@@ -206,18 +205,6 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
     />
   )
 
-  const noticeBar = notice && (
-    <div
-      role="status"
-      className={cx(
-        'mb-4 p-3 rounded-xl text-sm font-medium border',
-        notice.bad ? 'bg-red-500/20 text-red-100 border-red-500/50' : 'bg-emerald-500/20 text-emerald-100 border-emerald-500/50'
-      )}
-    >
-      {notice.text}
-    </div>
-  )
-
   const myPlayers = me ? picks.filter((p) => p.member_id === me.id).map((p) => playersById.get(p.player_id)).filter((p): p is DraftPoolPlayer => Boolean(p)) : []
   const editorPanel =
     me && panel ? (
@@ -313,7 +300,6 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
     return (
       <div>
         {header}
-        {noticeBar}
         {editorPanel}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Card>
@@ -585,7 +571,6 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
   return (
     <div>
       {header}
-      {noticeBar}
       {editorPanel}
 
       <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2 [&>*]:min-w-0">

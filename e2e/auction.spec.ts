@@ -48,6 +48,12 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
       await b.page.waitForTimeout(500)
       await b.page.screenshot({ path: 'test-results/shots/phone-auction-live.png' })
       await b.page.screenshot({ path: 'test-results/shots/phone-auction-live-full.png', fullPage: true })
+      // the in-app confirm dialog (opened, photographed, then cancelled)
+      await host.page.getByRole('button', { name: /^Pass/ }).first().click()
+      await host.page.getByRole('alertdialog').waitFor()
+      await host.page.screenshot({ path: 'test-results/shots/desktop-confirm.png' })
+      await host.page.keyboard.press('Escape')
+      await expect(host.page.getByRole('alertdialog')).toHaveCount(0)
     }
     const who = new RegExp(`${code}_e2eb`)
     await expect(host.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })

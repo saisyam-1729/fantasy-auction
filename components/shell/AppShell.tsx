@@ -7,6 +7,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { Skeleton, cx } from '@/components/ui'
 import { BoardIcon, EventsIcon, HelpIcon, HomeIcon, LeaguesIcon } from '@/components/shell/icons'
+import { FeedbackProvider } from '@/components/ui/feedback'
 
 type Session = { user: User; supabase: SupabaseClient; username: string }
 
@@ -97,7 +98,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className={cx('screen-in mx-auto max-w-[1600px] px-3 py-4 sm:px-4 sm:py-6 lg:px-6', live ? 'pb-6' : 'pb-24 md:pb-6')}>
-        {session ? <SessionContext.Provider value={session}>{children}</SessionContext.Provider> : <ShellSkeleton />}
+        {session ? (
+          <SessionContext.Provider value={session}>
+            <FeedbackProvider>{children}</FeedbackProvider>
+          </SessionContext.Provider>
+        ) : (
+          <ShellSkeleton />
+        )}
       </main>
       {!live && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">

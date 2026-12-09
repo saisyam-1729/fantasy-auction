@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
 import DraftRoomView from '@/components/draft/DraftRoomView'
 import ConnectionBanner, { type ConnectionState } from '@/components/room/ConnectionBanner'
+import { useToast } from '@/components/ui/feedback'
 import { Button, Card, Skeleton } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
 import { inviteText } from '@/lib/invite'
@@ -49,14 +50,11 @@ export default function DraftRoomPage() {
   const [loadError, setLoadError] = useState('')
   const [loaded, setLoaded] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<{ text: string; bad?: boolean } | null>(null)
+  const toast = useToast()
   const [wishIds, setWishIds] = useState<number[]>([])
   const [points, setPoints] = useState<Map<number, number>>(new Map())
 
-  const flash = useCallback((text: string, bad = false) => {
-    setNotice({ text, bad })
-    window.setTimeout(() => setNotice((n) => (n?.text === text ? null : n)), 3500)
-  }, [])
+  const flash = useCallback((text: string, bad = false) => toast(text, bad ? 'error' : 'success'), [toast])
 
   const refresh = useCallback(async () => {
     const [r, m, p, cp, wv, tr, fd] = await Promise.all([
@@ -288,7 +286,6 @@ export default function DraftRoomPage() {
       pool={pool}
       userId={user.id}
       busy={busy}
-      notice={notice}
       wishlist={wishlist}
       points={points}
       captains={captains}

@@ -55,7 +55,6 @@ export default function DraftPreview({ state, me }: { state: 'lobby' | 'drafting
       pool={fixture.pool as DraftPoolPlayer[]}
       userId={"u" + me}
       busy={false}
-      notice={null}
       wishlist={{ ids: wish, toggle: (id) => setWish(wish.includes(id) ? wish.filter((x) => x !== id) : [...wish, id]), move: (id, dir) => setWish(moveInList(wish, id, dir)) }}
       points={points}
       captains={captains}
