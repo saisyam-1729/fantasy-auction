@@ -6,6 +6,7 @@ import { useSession } from '@/components/shell/AppShell'
 import DraftRoomView from '@/components/draft/DraftRoomView'
 import ConnectionBanner, { type ConnectionState } from '@/components/room/ConnectionBanner'
 import { useToast } from '@/components/ui/feedback'
+import { parsePlayerForm } from '@/lib/playerForm'
 import { Button, Card, Skeleton } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
 import { inviteText } from '@/lib/invite'
@@ -202,6 +203,12 @@ export default function DraftRoomPage() {
     return () => window.clearTimeout(t)
   }, [secondsLeft, room, picks.length, supabase, id, refresh])
 
+  // Season form for the player profile sheet
+  const loadForm = useCallback(
+    async (playerId: number) => parsePlayerForm((await supabase.rpc('player_form', { p_player_id: playerId })).data),
+    [supabase]
+  )
+
   const sound = useTurnSound(myTurn)
   useWakeLock(room?.status === 'DRAFTING')
 
@@ -286,6 +293,7 @@ export default function DraftRoomPage() {
       pool={pool}
       userId={user.id}
       busy={busy}
+      loadForm={loadForm}
       wishlist={wishlist}
       points={points}
       captains={captains}

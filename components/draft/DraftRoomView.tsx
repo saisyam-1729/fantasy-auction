@@ -1,6 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import PlayerSheet from '@/components/players/PlayerSheet'
+import type { PlayerForm } from '@/lib/playerForm'
+import { formatPoints } from '@/lib/fantasyPoints'
 import Link from 'next/link'
 import DraftWheel from '@/components/draft/DraftWheel'
 import DraftPool, { type WishlistProps } from '@/components/draft/DraftPool'
@@ -86,6 +89,8 @@ export type DraftRoomViewProps = {
   trades?: DraftTrade[]
   /** The activity feed, newest first; left out where it is not loaded (then the plain pick log shows). */
   feed?: FeedItem[]
+  /** Season form for the player profile sheet; left out in previews. */
+  loadForm?: (playerId: number) => Promise<PlayerForm | null>
 }
 
 type Tab = 'pool' | 'teams' | 'log'
@@ -98,7 +103,8 @@ type Tab = 'pool' | 'teams' | 'log'
  * Laptop (lg): the pool sits beside the teams; Teams and Picks share the right side.
  * Wide (2xl): pool, teams and the pick feed are all visible at once.
  */
-export default function DraftRoomView({ room, members, picks, pool, userId, busy, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [], trades = [], feed }: DraftRoomViewProps) {
+export default function DraftRoomView({ room, members, picks, pool, userId, busy, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [], trades = [], feed, loadForm }: DraftRoomViewProps) {
+  const [sheetId, setSheetId] = useState<number | null>(null)
   const [tab, setTab] = useState<Tab>('pool')
   const [rightTab, setRightTab] = useState<'teams' | 'log'>('teams')
   const [panel, setPanel] = useState<'team' | 'captains' | 'waivers' | 'trades' | null>(null)
@@ -295,10 +301,43 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
     />
   )
 
+  // ------------------------------------------------------------------ player profile
+  const sheetPlayer = sheetId != null ? playersById.get(sheetId) ?? null : null
+  const sheetPick = sheetPlayer ? picks.find((p) => p.player_id === sheetPlayer.id) : undefined
+  const sheetOwner = sheetPlayer ? pickedBy.get(sheetPlayer.id) : undefined
+  const sheetFacts: [string, ReactNode][] = []
+  if (sheetPlayer) {
+    if (sheetOwner && sheetPick) {
+      const rr = roundOf(sheetPick.pick_no, n)
+      sheetFacts.push(['Drafted by', `${teamLabel(sheetOwner)}${sheetOwner.id === me?.id ? ' (you)' : ''} · R${rr.round}.${rr.pickInRound}`])
+    } else sheetFacts.push(['In this draft', room.status === 'LOBBY' ? 'In the pool' : 'Available'])
+    const pts = points?.get(sheetPlayer.id)
+    if (pts != null) sheetFacts.push(['Points in this draft', formatPoints(pts)])
+    if (sheetPlayer.captain) sheetFacts.push(['Franchise role', sheetPlayer.captain])
+    if (sheetPlayer.notes) sheetFacts.push(['Note', sheetPlayer.notes])
+  }
+  const sheetWished = Boolean(sheetPlayer && wishlist?.ids.includes(sheetPlayer.id))
+  const sheet = (
+    <PlayerSheet
+      player={sheetPlayer && { key: String(sheetPlayer.id), name: sheetPlayer.player_name, image: sheetPlayer.image_url ?? null, team: sheetPlayer.team, role: sheetPlayer.role }}
+      facts={sheetFacts}
+      load={sheetPlayer && loadForm ? () => loadForm(sheetPlayer.id) : undefined}
+      onClose={() => setSheetId(null)}
+      actions={
+        sheetPlayer && wishlist && !sheetOwner ? (
+          <Button tone={sheetWished ? 'ghost' : 'draft'} className="w-full" onClick={() => wishlist.toggle(sheetPlayer.id)}>
+            {sheetWished ? 'Remove from my list' : 'Add to my list'}
+          </Button>
+        ) : undefined
+      }
+    />
+  )
+
   // ------------------------------------------------------------------ lobby
   if (room.status === 'LOBBY') {
     return (
       <div>
+        {sheet}
         {header}
         {editorPanel}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -392,7 +431,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
 
           <Card className="md:col-span-2 xl:col-span-3">
             <h2 className="mb-3 text-lg font-bold text-white">Player pool</h2>
-            <DraftPool players={pool} pickedBy={pickedBy} canPick={false} pickLabel="" busy={false} onPick={() => {}} wishlist={wishlist} points={points} />
+            <DraftPool players={pool} pickedBy={pickedBy} canPick={false} pickLabel="" busy={false} onPick={() => {}} wishlist={wishlist} points={points} onOpen={(p) => setSheetId(p.id)} />
           </Card>
         </div>
         {hostTools}
@@ -478,6 +517,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
       wishlist={wishlist}
       points={points}
       pickCheck={pickCheck}
+      onOpen={(p) => setSheetId(p.id)}
     />
   )
 
@@ -522,14 +562,14 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
                       key={p.id}
                       className={cx('text-sm flex justify-between gap-2 rounded px-1 -mx-1', p.id === lastPick?.id ? 'bg-amber-500/20 text-amber-100 font-semibold' : 'text-slate-100')}
                     >
-                      <span className="truncate">
+                      <button type="button" onClick={() => pl && setSheetId(pl.id)} className="truncate text-left hover:underline">
                         {pl?.player_name ?? '?'}
                         {room.captains_enabled && captainTag(choice, p.player_id) && (
                           <span className={cx('ml-1.5 rounded px-1 text-[10px] font-bold', captainTag(choice, p.player_id) === 'C' ? 'bg-amber-400 text-slate-900' : 'bg-sky-400 text-slate-900')}>
                             {captainTag(choice, p.player_id)}
                           </span>
                         )}
-                      </span>
+                      </button>
                       <span className="text-xs text-slate-400 shrink-0 truncate max-w-[45%]">{pl?.team}</span>
                     </li>
                   )
@@ -628,6 +668,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
       </div>
 
       {hostTools}
+      {sheet}
     </div>
   )
 }

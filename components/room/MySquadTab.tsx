@@ -7,9 +7,12 @@ import type { Player } from '@/lib/roomTypes'
 export default function MySquadTab({
   mySquad,
   displayName,
+  onOpen,
 }: {
   mySquad: Player[]
   displayName?: string
+  /** Open the player's profile. */
+  onOpen?: (p: Player) => void
 }) {
   return (
     <div className="bg-slate-900 border border-white/10 rounded-2xl p-4 sm:p-8">
@@ -83,15 +86,20 @@ export default function MySquadTab({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {mySquad.map(player => (
               <div key={player.id} className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
-                <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onOpen?.(player)}
+                  aria-label={`${player.player_name}, open profile`}
+                  className="flex w-full items-center gap-3 rounded-lg text-left hover:bg-white/[0.03]"
+                >
                   <PlayerAvatar src={player.image_url} name={player.player_name} team={player.team} size={48} className="w-12 h-12 rounded-full" />
-                  <div className="flex-1">
-                    <div className="font-bold text-white">{player.player_name}</div>
-                    <div className="text-xs text-slate-400">
+                  <span className="flex-1">
+                    <span className="block font-bold text-white">{player.player_name}</span>
+                    <span className="block text-xs text-slate-400">
                       {[player.team, player.player_type].filter(Boolean).join(' · ') || player.player_type}
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
                 <div className="mt-2 pt-2 border-t border-slate-700 flex justify-between items-center">
                   <span className="text-xs text-slate-500">Base: {formatMoney(player.base_price)}</span>
                   <span className="text-green-400 font-bold">{formatMoney(player.sold_price || 0)}</span>

@@ -14,6 +14,7 @@ export default function PlayersTab({
   onSearch,
   statusFilter,
   onStatusFilter,
+  onOpen,
 }: {
   allPlayers: Player[]
   currentUser: RoomUser | null
@@ -23,6 +24,8 @@ export default function PlayersTab({
   onSearch: (v: string) => void
   statusFilter: string
   onStatusFilter: (v: string) => void
+  /** Open the player's profile. */
+  onOpen?: (p: Player) => void
 }) {
   return (
     <div className="bg-slate-900 border border-white/10 rounded-2xl p-4 sm:p-8">
@@ -84,10 +87,15 @@ export default function PlayersTab({
               return (
               <tr key={player.id} className={tooExpensive ? 'opacity-50' : ''}>
                 <td className="p-3">
-                  <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onOpen?.(player)}
+                    aria-label={`${player.player_name}, open profile`}
+                    className="flex items-center gap-3 rounded-lg text-left hover:underline"
+                  >
                     <PlayerAvatar src={player.image_url} name={player.player_name} team={player.team} size={32} className="w-8 h-8 rounded-full" />
                     <span className="text-white">{player.player_name}</span>
-                  </div>
+                  </button>
                 </td>
                 <td className="p-3 text-slate-300">{player.team || '—'}</td>
                 <td className="p-3 text-slate-300">{player.player_type}</td>

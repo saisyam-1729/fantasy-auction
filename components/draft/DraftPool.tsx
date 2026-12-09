@@ -31,6 +31,7 @@ export default function DraftPool({
   wishlist,
   points,
   pickCheck,
+  onOpen,
 }: {
   players: DraftPoolPlayer[]
   /** player id -> member who picked them */
@@ -46,6 +47,8 @@ export default function DraftPool({
   points?: Map<number, number>
   /** Why this player can't be picked right now (squad rules), or null. */
   pickCheck?: (player: DraftPoolPlayer) => string | null
+  /** Open the player's profile. */
+  onOpen?: (player: DraftPoolPlayer) => void
 }) {
   const [mode, setMode] = useState<'all' | 'list'>('all')
   const [query, setQuery] = useState('')
@@ -148,22 +151,27 @@ export default function DraftPool({
           const pts = points?.get(p.id)
           return (
             <li key={p.id} className={cx('flex items-center gap-2 sm:gap-3 px-3 py-2.5', p.id === latestPlayerId ? 'bg-amber-500/15' : owner && 'opacity-50')}>
-              {mode === 'list' ? (
-                <span className="w-5 shrink-0 text-center text-xs font-bold text-slate-400">{i + 1}</span>
-              ) : (
-                <PlayerAvatar src={p.image_url ?? null} name={p.player_name} team={p.team} size={36} className="w-9 h-9 rounded-full shrink-0" />
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-white truncate">
-                  {p.player_name}
-                  {p.captain && <span className="ml-2 text-[10px] font-bold uppercase text-amber-300">{p.captain === 'Captain' ? 'C' : 'VC'}</span>}
-                </div>
-                <div className="text-xs text-slate-400 truncate">
-                  {p.team}
-                  {p.role ? ` · ${p.role}` : ''}
-                  {p.notes?.startsWith('Standby') ? ' · Standby' : ''}
-                </div>
-              </div>
+              {mode === 'list' && <span className="w-5 shrink-0 text-center text-xs font-bold text-slate-400">{i + 1}</span>}
+              <button
+                type="button"
+                onClick={() => onOpen?.(p)}
+                disabled={!onOpen}
+                aria-label={onOpen ? `${p.player_name}, open profile` : undefined}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left enabled:hover:bg-white/[0.04] sm:gap-3 disabled:cursor-default"
+              >
+                {mode !== 'list' && <PlayerAvatar src={p.image_url ?? null} name={p.player_name} team={p.team} size={36} className="w-9 h-9 rounded-full shrink-0" />}
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold text-white truncate">
+                    {p.player_name}
+                    {p.captain && <span className="ml-2 text-[10px] font-bold uppercase text-amber-300">{p.captain === 'Captain' ? 'C' : 'VC'}</span>}
+                  </span>
+                  <span className="block text-xs text-slate-400 truncate">
+                    {p.team}
+                    {p.role ? ` · ${p.role}` : ''}
+                    {p.notes?.startsWith('Standby') ? ' · Standby' : ''}
+                  </span>
+                </span>
+              </button>
               {pts != null && pts !== 0 && <span className="shrink-0 text-xs font-semibold text-sky-300">{formatPoints(pts)} pts</span>}
               {wishlist && mode === 'list' && (
                 <span className="flex shrink-0 gap-0.5">

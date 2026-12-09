@@ -48,6 +48,12 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
       await b.page.waitForTimeout(500)
       await b.page.screenshot({ path: 'test-results/shots/phone-auction-live.png' })
       await b.page.screenshot({ path: 'test-results/shots/phone-auction-live-full.png', fullPage: true })
+      // a player's profile sheet on the phone
+      await b.page.getByRole('button', { name: /open profile/ }).locator('visible=true').first().click()
+      await b.page.getByRole('dialog', { name: /player profile/ }).getByText('Base price').waitFor()
+      await b.page.waitForTimeout(800)
+      await b.page.screenshot({ path: 'test-results/shots/phone-player-sheet.png' })
+      await b.page.keyboard.press('Escape')
       // the in-app confirm dialog (opened, photographed, then cancelled)
       await host.page.getByRole('button', { name: /^Pass/ }).first().click()
       await host.page.getByRole('alertdialog').waitFor()
@@ -58,6 +64,14 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
     const who = new RegExp(`${code}_e2eb`)
     await expect(host.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })
     await expect(c.page.getByText(who).locator('visible=true').first()).toBeVisible({ timeout: 8000 })
+
+    // ---- tapping a lot in "Coming up" opens its profile
+    await c.page.getByRole('button', { name: /open profile/ }).locator('visible=true').first().click()
+    const profile = c.page.getByRole('dialog', { name: /player profile/ })
+    await expect(profile).toBeVisible()
+    await expect(profile.getByText('Base price')).toBeVisible()
+    await profile.getByRole('button', { name: 'Close' }).click()
+    await expect(profile).toHaveCount(0)
 
     // ---- a dropped connection shows a banner, and coming back says so
     await c.context.setOffline(true)

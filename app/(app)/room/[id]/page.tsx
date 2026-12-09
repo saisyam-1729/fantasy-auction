@@ -13,6 +13,8 @@ import { DEFAULT_TIMER_SECONDS } from '@/lib/roomSettings'
 import { auctionHasLeaderboard, eventForInventory } from '@/lib/events'
 import { notifyAuction } from '@/lib/pushClient'
 import { useConfirm, useToast } from '@/components/ui/feedback'
+import PlayerSheet from '@/components/players/PlayerSheet'
+import { parsePlayerForm } from '@/lib/playerForm'
 import { bidButtonLabel, bidButtonState } from '@/lib/bidButton'
 import { DEFAULT_MIN_SQUAD, DEFAULT_MAX_SQUAD, purseLock } from '@/lib/purse'
 import { computeInsights, rivalsStrip } from '@/lib/insights'
@@ -70,6 +72,8 @@ export default function RoomPage() {
   const [bidMessage, setBidMessage] = useState('')
   const [bidHistory, setBidHistory] = useState<BidHistoryEntry[]>([])
   const [upcomingLots, setUpcomingLots] = useState<Player[]>([])
+  /** The lot whose profile sheet is open (a room_players id). */
+  const [sheetLotId, setSheetLotId] = useState<string | null>(null)
   const [playerSearch, setPlayerSearch] = useState('')
   const [playerStatusFilter, setPlayerStatusFilter] = useState('ALL')
   const [rejoinedActive, setRejoinedActive] = useState(false)
@@ -1128,6 +1132,25 @@ export default function RoomPage() {
   return (
     <div className={showMiniBar ? 'pb-28' : ''}>
       <ConnectionBanner state={connection} />
+      {(() => {
+        const lot = sheetLotId ? allPlayers.find((p) => p.id === sheetLotId) ?? null : null
+        const live = Boolean(lot && auctionState?.is_active && auctionState.current_player_id === lot.id)
+        const facts: [string, string][] = []
+        if (lot) {
+          facts.push(['Base price', formatMoney(lot.base_price)])
+          if (live) facts.push(['On the block now', auctionState?.top_bidder_id ? `${formatMoney(auctionState.current_bid)} by ${getTopBidderName()}` : 'No bids yet'])
+          else if (lot.status === 'SOLD') facts.push(['Sold', `${formatMoney(lot.sold_price ?? 0)}${lot.sold_to ? ` to ${lot.sold_to}` : ''}`])
+          else facts.push(['Status', 'Unsold'])
+        }
+        return (
+          <PlayerSheet
+            player={lot && { key: lot.id, name: lot.player_name, image: lot.image_url, team: lot.team ?? null, role: lot.player_type }}
+            facts={facts}
+            load={lot ? async () => parsePlayerForm((await supabase.rpc('auction_player_form', { p_room_player_id: lot.id })).data) : undefined}
+            onClose={() => setSheetLotId(null)}
+          />
+        )
+      })()}
       <div className="mb-6">
         <div className="bg-slate-900 border border-white/10 rounded-2xl p-4">
           <div className="flex flex-col gap-3">
@@ -1675,7 +1698,13 @@ export default function RoomPage() {
                       </h4>
                       <div className="space-y-2">
                         {upcomingLots.map((p, i) => (
-                          <div key={p.id} className="flex items-center gap-3 bg-slate-800/40 rounded-lg px-3 py-2">
+                          <button
+                            type="button"
+                            key={p.id}
+                            onClick={() => setSheetLotId(p.id)}
+                            aria-label={`${p.player_name}, open profile`}
+                            className="flex w-full items-center gap-3 bg-slate-800/40 hover:bg-slate-800/70 rounded-lg px-3 py-2 text-left"
+                          >
                             <span className="text-slate-500 text-xs w-4 shrink-0">{i + 1}</span>
                             <PlayerAvatar
                               src={p.image_url}
@@ -1689,7 +1718,7 @@ export default function RoomPage() {
                               <div className="text-slate-500 text-[10px]">{p.player_type}{p.team ? ` · ${p.team}` : ''}{roomSort === 'sets' ? ` · ${setInfo(p.base_price, p.player_type).name}` : ''}</div>
                             </div>
                             <span className="text-slate-400 text-xs shrink-0">{formatMoney(p.base_price)}</span>
-                          </div>
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -1718,7 +1747,7 @@ export default function RoomPage() {
         )}
 
         {activeTab === 'squad' && (
-          <MySquadTab mySquad={mySquad} displayName={currentUser?.display_name} />
+          <MySquadTab mySquad={mySquad} displayName={currentUser?.display_name} onOpen={(p) => setSheetLotId(p.id)} />
         )}
 
         {activeTab === 'leaderboard' && (
@@ -1750,6 +1779,7 @@ export default function RoomPage() {
             onSearch={setPlayerSearch}
             statusFilter={playerStatusFilter}
             onStatusFilter={setPlayerStatusFilter}
+            onOpen={(p) => setSheetLotId(p.id)}
           />
         )}
       </div>

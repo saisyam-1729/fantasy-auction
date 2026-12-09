@@ -79,6 +79,16 @@ test('a full draft: create, invite, wheel, snake picks, leaderboard, waivers, de
     await host.page.getByRole('button', { name: 'Start draft' }).click()
     for (const p of players) await expect(p.page.getByText(/overall 1 of 6/)).toBeVisible()
 
+    // ---- tapping a player opens their profile: season form, where they stand in this draft, my list
+    await host.page.getByRole('button', { name: /open profile/ }).first().click()
+    const profile = host.page.getByRole('dialog', { name: /player profile/ })
+    await expect(profile).toBeVisible()
+    await expect(profile.getByText('Season pts')).toBeVisible()
+    await expect(profile.getByText('Available')).toBeVisible()
+    await expect(profile.getByRole('button', { name: 'Add to my list' })).toBeVisible()
+    await host.page.keyboard.press('Escape')
+    await expect(profile).toHaveCount(0)
+
     // ---- snake picks: whoever is on the clock picks the first available player
     const order: string[] = []
     for (let pick = 1; pick <= TEAMS * PICKS_EACH; pick++) {
