@@ -31,11 +31,14 @@ const EXTRA = [
   // missing from the sheet; added 2026-11-22 so a draft pick could be corrected
   { '#': 142, Team: 'MI Emirates', Player: 'Gudakesh Motie', Role: 'Bowler', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 100 },
   // 143 is Dushmantha Chameera, added in the app by a host.
-  // Scoring on the points page but not in the sheet; added 2026-12-10 so their points count.
+  // Scoring on the points page / ESPN scorecards but not in the sheet; added 2026-12-10 so their
+  // points count. Roles from ESPN's player profiles.
   { '#': 144, Team: 'Dubai Capitals', Player: 'Tymal Mills', Role: 'Bowler', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 100 },
   { '#': 145, Team: 'Desert Vipers', Player: 'Hunain Shah', Role: 'Bowler', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
-  { '#': 146, Team: 'Sharjah Warriorz', Player: 'Farhan Khan', Role: 'Unknown', 'Role Confidence': 'Low', 'Base Price (₹ Lakh)': 50 },
-  { '#': 147, Team: 'Sharjah Warriorz', Player: 'Harshit Kaushik', Role: 'Unknown', 'Role Confidence': 'Low', 'Base Price (₹ Lakh)': 50 },
+  { '#': 146, Team: 'Sharjah Warriorz', Player: 'Farhan Khan', Role: 'Bowler', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
+  { '#': 147, Team: 'Sharjah Warriorz', Player: 'Harshit Kaushik', Role: 'All-rounder', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
+  { '#': 148, Team: 'Abu Dhabi Knight Riders', Player: 'Tahir Zaman', Role: 'All-rounder', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
+  { '#': 149, Team: 'Sharjah Warriorz', Player: 'Luqman Faisal', Role: 'Unknown', 'Role Confidence': 'Low', 'Base Price (₹ Lakh)': 50 },
 ]
 rows.push(...EXTRA)
 

@@ -10,6 +10,10 @@
  *     (only for days on or after the pick, minus the room's baseline for that player), and re-ranks.
  * Players who already have points are left alone, so running it twice changes nothing.
  *
+ * Only for statz-sourced days: there the logged points are season totals. For an ESPN source
+ * (fantasy_sources.espn_league) the nightly sync needs no backfill: once a name matches, it
+ * counts the player's whole season from the scorecards by itself.
+ *
  *   node scripts/backfill-points-from-log.cjs <pool> --dry   show what would change, write nothing
  *   node scripts/backfill-points-from-log.cjs <pool>
  *

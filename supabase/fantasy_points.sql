@@ -95,12 +95,17 @@ ON CONFLICT (pool) DO UPDATE SET url = EXCLUDED.url, label = EXCLUDED.label;
 
 -- The India date a sync belongs to. The job runs at 2:00 am IST; the extra hour
 -- keeps an early run (cron jitter, or the old midnight schedule) on the new day.
+-- A catch-up run for a missed day (scripts/sync-points.cjs --day) sets app.points_day on its own
+-- connection; nothing else does, so every normal sync uses the date.
 CREATE OR REPLACE FUNCTION public._points_day()
 RETURNS date
 LANGUAGE sql
 STABLE
 AS $$
-  SELECT ((now() AT TIME ZONE 'Asia/Kolkata') + interval '1 hour')::date;
+  SELECT COALESCE(
+    NULLIF(current_setting('app.points_day', true), '')::date,
+    ((now() AT TIME ZONE 'Asia/Kolkata') + interval '1 hour')::date
+  );
 $$;
 
 -- Current points of every member of a draft, ranked (ties share a rank).

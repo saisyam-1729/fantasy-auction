@@ -48,6 +48,7 @@ const ORDER = [
   'match_day.sql',
   'push.sql',
   'points_health.sql',
+  'points_espn.sql',
   'realtime_tables.sql',
 ]
 

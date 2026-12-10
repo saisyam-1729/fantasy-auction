@@ -64,6 +64,8 @@ export const NAME_ALIASES: Record<string, string> = {
   'hasan nawaz': 'hassan nawaz',
   'am ghazanfar': 'allah ghazanfar',
   'philip salt': 'phil salt',
+  // ESPN scorecards
+  'muhammad zuhaib': 'zuhaib zubair',
 }
 
 /**

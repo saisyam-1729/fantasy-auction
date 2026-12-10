@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { checkSourceSane, fetchSourceRows, matchPoints, type PoolPlayer } from '@/lib/fantasyPoints'
+import type { PoolPlayer } from '@/lib/fantasyPoints'
+import { collectPoints, type PointsSource } from '@/lib/pointsSources'
 import { fetchFixtures } from '@/lib/fixtures'
 import { pushConfigured, sendOnce } from '@/lib/push'
 import { recapMessage, waiverMessage } from '@/lib/pushMessages'
@@ -11,8 +12,9 @@ export const maxDuration = 60
 
 /**
  * Nightly fantasy-points sync (Vercel Cron, see vercel.json: 20:30 UTC = 2:00 am IST).
- * For each event in fantasy_sources: download its points page, match players to the
- * draft pool, and store totals plus today's player and standings snapshots.
+ * For each event in fantasy_sources: read its points (ESPN scorecards on top of a frozen
+ * baseline, or a statz points page; see lib/pointsSources), match players to the draft pool,
+ * and store totals plus today's player and standings snapshots.
  *
  * Needs on the host: CRON_SECRET (Vercel sends it as a Bearer token) and
  * SUPABASE_SERVICE_ROLE_KEY (the only role allowed to write points).
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
   }
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false } })
-  const { data: sources, error } = await db.from('fantasy_sources').select('pool, url, fixtures_url')
+  const { data: sources, error } = await db.from('fantasy_sources').select('pool, url, fixtures_url, espn_league, espn_from')
   if (error) {
     console.error('[sync-points] could not read sources:', error.message)
     return NextResponse.json({ error: error.message }, { status: 500 })
@@ -41,18 +43,24 @@ export async function GET(request: NextRequest) {
   let failed = false
   for (const src of sources ?? []) {
     try {
-      const rows = await fetchSourceRows(src.url)
-      // compare with the last good update before trusting this page
+      // the last good update, to sanity-check a points page against
       const { data: last } = await db.from('points_sync_log').select('source_rows').eq('pool', src.pool).order('ran_at', { ascending: false }).limit(1)
       const { data: totals } = await db.from('player_points').select('points').eq('pool', src.pool)
-      checkSourceSane(rows, last?.[0]?.source_rows ?? null, (totals ?? []).reduce((s, t) => s + Number(t.points), 0))
       const { data: pool, error: poolError } = await db.rpc('points_pool_players', { p_pool: src.pool })
       if (poolError) throw new Error(poolError.message)
-      const { matched, unmatched } = matchPoints(rows, (pool ?? []) as PoolPlayer[])
+      const { data: base, error: baseError } = await db.from('points_baseline').select('player_id, points, matches').eq('pool', src.pool)
+      if (baseError) throw new Error(baseError.message)
+      const baseline = new Map((base ?? []).map((b) => [Number(b.player_id), { points: Number(b.points), matches: Number(b.matches) }]))
+      const { matched, unmatched, sourceRows, fixtures: espnFixtures, summary } = await collectPoints(
+        src as PointsSource,
+        (pool ?? []) as PoolPlayer[],
+        baseline,
+        { rows: last?.[0]?.source_rows ?? null, total: (totals ?? []).reduce((s, t) => s + Number(t.points), 0) }
+      )
       const { data: saved, error: saveError } = await db.rpc('sync_player_points', {
         p_pool: src.pool,
         p_rows: matched,
-        p_source_rows: rows.length,
+        p_source_rows: sourceRows,
         p_unmatched: unmatched.map((u) => ({ name: u.name, team: u.team, points: u.points })),
       })
       if (saveError) throw new Error(saveError.message)
@@ -61,7 +69,18 @@ export async function GET(request: NextRequest) {
       if (auctionError) throw new Error('auction snapshot: ' + auctionError.message)
       // upcoming matches (best effort: a fixtures problem must not fail the points update)
       let fixtures: number | string = 0
-      if (src.fixtures_url) {
+      if (espnFixtures) {
+        try {
+          if (espnFixtures.length > 0) {
+            const { error: fxError } = await db.rpc('upsert_fixtures', { p_pool: src.pool, p_rows: espnFixtures })
+            if (fxError) throw new Error(fxError.message)
+          }
+          fixtures = espnFixtures.length
+        } catch (e) {
+          fixtures = 'failed: ' + (e instanceof Error ? e.message : String(e))
+          console.error('[sync-points] fixtures', src.pool, fixtures)
+        }
+      } else if (src.fixtures_url) {
         try {
           const teams = [...new Set(((pool ?? []) as { team: string }[]).map((p) => p.team))]
           const found = await fetchFixtures(src.fixtures_url, teams)
@@ -85,7 +104,7 @@ export async function GET(request: NextRequest) {
           console.error('[sync-points] push', src.pool, pushes)
         }
       }
-      const line = { pool: src.pool, rows: rows.length, matched: matched.length, unmatched: unmatched.map((u) => u.name), saved, fixtures, pushes }
+      const line = { pool: src.pool, source: summary, rows: sourceRows, matched: matched.length, unmatched: unmatched.map((u) => u.name), saved, fixtures, pushes }
       console.log('[sync-points]', JSON.stringify(line))
       report.push(line)
     } catch (e) {
