@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { matchPoints } from '@/lib/fantasyPoints'
 import { combineTotals, eventFixtures, matchPlayerPoints, parseEvents, sumMatches, type EspnSummary } from '@/lib/espnPoints'
 
 const stats = (s: Record<string, number>) => ({ statistics: { categories: [{ stats: Object.entries(s).map(([name, value]) => ({ name, value })) }] } })
@@ -68,5 +69,25 @@ describe('fixtures', () => {
       { match_id: 'espn-1', team_a: 'Dubai Capitals', team_b: 'Gulf Giants', starts_at: '2026-12-10T14:30:00.000Z' },
       { match_id: 'espn-2', team_a: 'Gulf Giants', team_b: 'MI Emirates', starts_at: '2026-12-11T14:30:00.000Z' },
     ])
+  })
+})
+
+describe('IPL team codes', () => {
+  it('matches ESPN full names to the short codes in the IPL list', () => {
+    const events = parseEvents({
+      events: [
+        { id: '9', date: '2027-03-20T14:00Z', status: { type: { state: 'pre' } }, competitions: [{ competitors: [{ team: { displayName: 'Chennai Super Kings' } }, { team: { displayName: 'Royal Challengers Bengaluru' } }] }] },
+      ],
+    })
+    expect(eventFixtures(events, ['CSK', 'RCB', 'MI'])).toEqual([{ match_id: 'espn-9', team_a: 'CSK', team_b: 'RCB', starts_at: '2027-03-20T14:00:00.000Z' }])
+  })
+
+  it('uses the team to tell two players with the same name apart', () => {
+    const pool = [
+      { id: 1, player_name: 'Rahul Sharma', team: 'MI' },
+      { id: 2, player_name: 'Rahul Sharma', team: 'GT' },
+    ]
+    const { matched } = matchPoints([{ name: 'Rahul Sharma', team: 'Gujarat Titans', points: 40, matches: 1 }], pool)
+    expect(matched).toEqual([{ player_id: 2, points: 40, matches: 1 }])
   })
 })

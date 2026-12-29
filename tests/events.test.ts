@@ -3,8 +3,9 @@ import { EVENTS, eventById, eventForInventory, eventForPool, poolLabel } from '@
 import { teamColours } from '@/lib/teams'
 
 describe('events', () => {
-  it('lists IPL as auction only, ILT20 with both formats and SMAT as draft only', () => {
-    expect(eventById('ipl-2026')?.formats).toEqual(['auction'])
+  it('lists IPL and ILT20 with both formats and SMAT as draft only', () => {
+    expect(eventById('ipl-2026')?.formats).toEqual(['auction', 'draft'])
+    expect(eventForPool('IPL')?.name).toBe('IPL 2026')
     expect(eventById('ilt20-2026')?.formats).toEqual(['auction', 'draft'])
     expect(eventById('smat-2026')?.formats).toEqual(['draft'])
   })

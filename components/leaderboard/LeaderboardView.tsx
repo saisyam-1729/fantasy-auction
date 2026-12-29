@@ -7,6 +7,7 @@ import { formatPoints, MEDALS, pointsGain, rankMove, type Leaderboard, type Lead
 import { captainTag, teamLabel, type CaptainChoice, type DraftMember } from '@/lib/draft'
 import MatchDayCard from '@/components/matchday/MatchDayCard'
 import DayByDay, { type DailyGains } from '@/components/matchday/DayByDay'
+import WeeklyAwards from '@/components/leaderboard/WeeklyAwards'
 import type { Fixture } from '@/lib/fixtures'
 
 export type TeamIdentity = Pick<DraftMember, 'username' | 'team_name' | 'team_emoji' | 'team_color'>
@@ -359,6 +360,17 @@ export default function LeaderboardView({
   return (
     <>
       <LeaderboardBoard board={board} currentUserId={currentUserId} sync={sync} now={now} teams={teams} captains={captains} bonus={bonus} banked={banked} />
+      {daily && (
+        <WeeklyAwards
+          teams={daily.teams.map((t) => ({ ...t, points: Number(t.points), gain: Number(t.gain) }))}
+          myPlayers={daily.my_players.map((p) => ({ ...p, gain: Number(p.gain) }))}
+          labelOf={(id) => {
+            const row = board.rows.find((r) => r.member_id === id)
+            return row ? labelOf(row) : 'A team'
+          }}
+          myMemberId={me?.member_id ?? null}
+        />
+      )}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <MatchDayCard fixtures={fixtures} mine={me ? [{ event: pool ?? '', playerTeams: me.players.map((p) => p.team) }] : []} />
         {daily && <DayByDay data={daily} members={board.rows.map((r) => ({ id: r.member_id, label: labelOf(r) }))} myMemberId={me?.member_id ?? null} />}

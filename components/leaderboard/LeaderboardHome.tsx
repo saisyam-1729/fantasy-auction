@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
 import { useCachedState } from '@/hooks/useCachedState'
 import { auctionHasLeaderboard, eventForInventory, poolLabel } from '@/lib/events'
-import { PageHeader, SkeletonList, EmptyState } from '@/components/ui'
+import { PageHeader, SkeletonList, EmptyState, LoadError } from '@/components/ui'
 
 type MyEvent = { kind: 'draft' | 'auction'; id: string; code: string; name: string; label: string; at: string }
 
@@ -14,6 +14,8 @@ export default function LeaderboardHome() {
   const router = useRouter()
   const { supabase, user } = useSession()
   const [events, setEvents] = useCachedState<MyEvent[] | null>(`boards:${user.id}`, null)
+  const [failed, setFailed] = useCachedState<boolean>(`boards:${user.id}:failed`, false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -22,6 +24,9 @@ export default function LeaderboardHome() {
       supabase.from('rooms').select('id, room_id, room_name, player_inventory_type, created_at'),
     ]).then(([drafts, auctions]) => {
       if (!live) return
+      const broken = Boolean(drafts.error || auctions.error)
+      setFailed(broken)
+      if (broken) return
       const items: MyEvent[] = [
         ...(drafts.data ?? []).map((d) => ({
           kind: 'draft' as const,
@@ -47,12 +52,15 @@ export default function LeaderboardHome() {
     return () => {
       live = false
     }
-  }, [supabase, setEvents])
+  }, [supabase, setEvents, setFailed, attempt])
 
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Leaderboards" subtitle="Fantasy standings for the events you drafted in. Points update every night." />
-      {events == null ? (
+      {failed && events != null && <LoadError stale what="your leaderboards" onRetry={() => setAttempt((a) => a + 1)} />}
+      {events == null && failed ? (
+        <LoadError what="your leaderboards" onRetry={() => setAttempt((a) => a + 1)} />
+      ) : events == null ? (
         <SkeletonList />
       ) : events.length === 0 ? (
         <EmptyState title="No leaderboards yet">Leaderboards appear here once a draft starts, or once you join an ILT20 auction.</EmptyState>

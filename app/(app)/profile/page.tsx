@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { clearCachedState, useCachedState } from '@/hooks/useCachedState'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
-import { Badge, Button, Card, EmptyState, PageHeader, SkeletonList, cx, linkButtonClass } from '@/components/ui'
+import { Badge, Button, Card, EmptyState, LoadError, PageHeader, SkeletonList, cx, linkButtonClass } from '@/components/ui'
 import { auctionHasLeaderboard, eventForInventory, poolLabel } from '@/lib/events'
 import { MEDALS, formatPoints, type Leaderboard } from '@/lib/fantasyPoints'
 import { ordinal } from '@/lib/draft'
@@ -21,6 +21,8 @@ export default function ProfilePage() {
   const router = useRouter()
   const { supabase, user, username } = useSession()
   const [data, setData] = useCachedState<Loaded | null>(`profile:${user.id}`, null)
+  const [failed, setFailed] = useCachedState<boolean>(`profile:${user.id}:failed`, false)
+  const [attempt, setAttempt] = useState(0)
   const festive = useFestiveLook()
 
   useEffect(() => {
@@ -30,6 +32,9 @@ export default function ProfilePage() {
         supabase.from('draft_rooms').select('id, name, pool, status, created_at').order('created_at', { ascending: false }).limit(50),
         supabase.from('rooms').select('id, room_name, player_inventory_type, created_at').order('created_at', { ascending: false }).limit(50),
       ])
+      const broken = Boolean(drafts.error || auctions.error)
+      if (live) setFailed(broken)
+      if (broken) return
       const records: RoomRecord[] = []
       const players: MyPlayer[] = []
 
@@ -99,7 +104,7 @@ export default function ProfilePage() {
     return () => {
       live = false
     }
-  }, [supabase, user.id, setData])
+  }, [supabase, user.id, setData, setFailed, attempt])
 
   async function logout() {
     await supabase.auth.signOut()
@@ -138,7 +143,10 @@ export default function ProfilePage() {
         </Card>
       )}
 
-      {!data || !stats ? (
+      {failed && data && <LoadError stale what="your profile" onRetry={() => setAttempt((a) => a + 1)} />}
+      {!data && failed ? (
+        <LoadError what="your profile" onRetry={() => setAttempt((a) => a + 1)} />
+      ) : !data || !stats ? (
         <SkeletonList rows={4} />
       ) : data.records.length === 0 ? (
         <EmptyState

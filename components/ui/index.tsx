@@ -136,3 +136,29 @@ export const linkButtonClass =
 
 export const inputClass =
   'w-full min-h-11 px-4 py-3 bg-slate-950 border border-slate-700 rounded-xl text-base text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition'
+
+/**
+ * A load that failed. With nothing to show yet it fills the space with a retry; with an older
+ * copy on screen (stale) it is a slim notice above it, so the old view stays usable.
+ */
+export function LoadError({ onRetry, stale = false, what = 'this' }: { onRetry: () => void; stale?: boolean; what?: string }) {
+  if (stale) {
+    return (
+      <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+        <span>Couldn’t refresh {what}. Showing what was last loaded.</span>
+        <Button size="sm" tone="ghost" onClick={onRetry}>
+          Try again
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div role="alert" className="rounded-2xl border border-dashed border-amber-500/40 px-4 py-8 text-center">
+      <p className="font-display text-xl font-bold uppercase tracking-wide text-white">Couldn’t load {what}</p>
+      <p className="mx-auto mt-1 max-w-sm text-sm text-slate-300">Check your connection and try again.</p>
+      <div className="mt-4 flex justify-center">
+        <Button onClick={onRetry}>Try again</Button>
+      </div>
+    </div>
+  )
+}

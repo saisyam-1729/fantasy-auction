@@ -9,6 +9,7 @@ import { Skeleton, cx } from '@/components/ui'
 import { BoardIcon, EventsIcon, HelpIcon, HomeIcon, LeaguesIcon } from '@/components/shell/icons'
 import { FeedbackProvider } from '@/components/ui/feedback'
 import { clearCachedState } from '@/hooks/useCachedState'
+import OfflineBanner from '@/components/shell/OfflineBanner'
 
 type Session = { user: User; supabase: SupabaseClient; username: string }
 
@@ -85,9 +86,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
     <div className="app-frame min-h-dvh bg-slate-950 text-slate-100">
       <header className="site-header sticky top-0 z-40 border-b border-white/10 bg-slate-950/95 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-3 sm:px-4 lg:px-6">
-          <Link href="/dashboard" className="mr-2 flex items-center gap-2 whitespace-nowrap sm:mr-6" aria-label="Fantasy Cricket home">
+          <Link href="/dashboard" className="mr-2 flex items-center gap-2 whitespace-nowrap sm:mr-6">
             <span className="brand-badge grid h-8 w-8 place-items-center rounded-lg bg-emerald-500 font-display text-lg font-extrabold text-slate-950">FC</span>
-            <span className="hidden font-display text-xl font-extrabold uppercase tracking-wide text-white sm:inline">Fantasy Cricket</span>
+            <span className="sr-only font-display text-xl font-extrabold uppercase tracking-wide text-white sm:not-sr-only">Fantasy Cricket</span>
+            <span className="sr-only"> home</span>
           </Link>
           <nav className="hidden flex-1 gap-1 md:flex" aria-label="Main">
             {NAV.map((n) => {
@@ -112,17 +114,17 @@ export default function AppShell({ children }: { children: ReactNode }) {
           {session && (
             <Link
               href="/profile"
-              aria-label="Your profile"
               aria-current={pathname.startsWith('/profile') ? 'page' : undefined}
               className={cx(
                 'flex items-center gap-2 rounded-lg px-1.5 py-1 transition hover:bg-white/10',
                 pathname.startsWith('/profile') ? 'text-emerald-300' : 'text-slate-300 hover:text-white'
               )}
             >
-              <span className="grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/10 font-display text-base font-bold uppercase text-white">
+              <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/10 font-display text-base font-bold uppercase text-white">
                 {session.username.slice(0, 1)}
               </span>
               <span className="hidden max-w-[12rem] truncate text-sm md:block">{session.username}</span>
+              <span className="sr-only">Your profile</span>
             </Link>
           )}
           <button
@@ -133,6 +135,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
             Log out
           </button>
         </div>
+        {/* auction and draft rooms show their own connection banner */}
+        {!pathname.startsWith('/room/') && !pathname.startsWith('/draft/') && <OfflineBanner />}
       </header>
       <main className={cx('screen-in mx-auto max-w-[1600px] px-3 py-4 sm:px-4 sm:py-6 lg:px-6', live ? 'pb-6' : 'pb-24 md:pb-6')}>
         {session ? (

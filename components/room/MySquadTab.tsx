@@ -89,7 +89,6 @@ export default function MySquadTab({
                 <button
                   type="button"
                   onClick={() => onOpen?.(player)}
-                  aria-label={`${player.player_name}, open profile`}
                   className="flex w-full items-center gap-3 rounded-lg text-left hover:bg-white/[0.03]"
                 >
                   <PlayerAvatar src={player.image_url} name={player.player_name} team={player.team} size={48} className="w-12 h-12 rounded-full" />
@@ -99,6 +98,7 @@ export default function MySquadTab({
                       {[player.team, player.player_type].filter(Boolean).join(' · ') || player.player_type}
                     </span>
                   </span>
+                  <span className="sr-only">, open profile</span>
                 </button>
                 <div className="mt-2 pt-2 border-t border-slate-700 flex justify-between items-center">
                   <span className="text-xs text-slate-500">Base: {formatMoney(player.base_price)}</span>

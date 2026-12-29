@@ -82,12 +82,20 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
     r = await asUser(B, `update room_users set spent=0, squad_count=0, is_admin=true where id=$1`, [bru.id]); rec('ATTACK self-promote to admin blocked', /Only ready_to_start/.test(r.err || ''), r.err || 'allowed!')
     r = await asUser(C, `insert into room_users(room_id,user_id,username,display_name,is_admin,budget) values($1,$2,'c','c',true,999999999999)`, [room, C])
     const cru = (await q('select budget::bigint b,is_admin from room_users where room_id=$1 and user_id=$2', [room, C])).rows[0]
-    rec('ATTACK direct insert cannot grant budget/admin', !cru || (Number(cru.b) === 1e9 && cru.is_admin === false), JSON.stringify(cru))
+    rec('ATTACK outsider cannot join by inserting into room_users (no key)', !!r.err && !cru, r.err || 'allowed! ' + JSON.stringify(cru))
     await q('delete from room_users where room_id=$1 and user_id=$2', [room, C])
+    r = await asUser(B, `update room_users set display_name='a' where id=$1`, [bru.id]); rec('ATTACK rename self to pose as another member blocked', /Only ready_to_start/.test(r.err || ''), r.err || 'allowed!')
+    r = await asUser(B, `update room_users set last_seen_at=now() - interval '1 hour' where id=$1`, [bru.id]); rec('ATTACK fake being away blocked', /Only ready_to_start/.test(r.err || ''), r.err || 'allowed!')
+    r = await asUser(B, `select public.auction_start_first_lot($1)`, [room]); rec('ATTACK member cannot start the auction before enough are ready', /Not enough players are ready/.test(r.err || ''), r.err || 'allowed!')
     const prow = (await q('select id from room_players where room_id=$1 limit 1', [room])).rows[0].id
     r = await asUser(B, `insert into user_squads(room_user_id,player_id,purchase_price) values($1,$2,1)`, [bru.id, prow]); rec('ATTACK insert into user_squads blocked', !!r.err, r.err || 'allowed!')
     r = await asUser(B, `insert into bid_history(room_id,player_id,user_id,amount) values($1,$2,$3,1)`, [room, prow, bru.id]); rec('ATTACK fake bid_history blocked', !!r.err, r.err || 'allowed!')
     r = await asUser(C, `insert into live_auction_state(room_id,is_active) values($1,true)`, [u()]); rec('ATTACK non-admin live_auction_state insert blocked', !!r.err, r.err || 'allowed!')
+    {
+      const room2 = u()
+      await asUser(A, `insert into rooms(id,room_name,room_id,room_key,admin_user_id,status,max_players) values($1,'SEC2','SEC2-'||$2,'123456',$3,'WAITING',10)`, [room2, room2.slice(0, 6), A])
+      r = await asUser(A, `insert into live_auction_state(room_id,is_active,current_bid) values($1,true,0)`, [room2]); rec('ATTACK host cannot pre-fill a live auction row', !!r.err, r.err || 'allowed!')
+    }
     r = await asUser(A, `update live_auction_state set current_bid=1 where room_id=$1`, [room]); rec('ATTACK admin direct state update affects 0 rows', !r.err && r.count === 0, r.err || 'rows=' + r.count)
     r = await asUser(A, `update room_players set status='SOLD', sold_to_user_id=$2, sold_price=1 where id=$1`, [prow, bru.id]); rec('ATTACK admin direct sale affects 0 rows', !r.err && r.count === 0, r.err || 'rows=' + r.count)
     r = await asUser(C, `select public.place_auction_bid($1,1000000)`, [room]); rec('outsider bid rejected', /not in this room/i.test(r.err || ''), r.err)

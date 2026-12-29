@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { createPortal } from 'react-dom'
 import { Button, cx } from '@/components/ui'
 
@@ -114,6 +115,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 function ConfirmDialog({ pending, onAnswer }: { pending: Pending; onAnswer: (ok: boolean) => void }) {
   const safe = useRef<HTMLButtonElement>(null)
   const go = useRef<HTMLButtonElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(box, true)
   useEffect(() => {
     // the safe choice gets the focus for anything destructive
     ;(pending.danger ? safe.current : go.current)?.focus()
@@ -132,6 +135,7 @@ function ConfirmDialog({ pending, onAnswer }: { pending: Pending; onAnswer: (ok:
       }}
     >
       <div
+        ref={box}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-title"

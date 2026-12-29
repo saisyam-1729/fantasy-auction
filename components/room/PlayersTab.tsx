@@ -15,6 +15,8 @@ export default function PlayersTab({
   statusFilter,
   onStatusFilter,
   onOpen,
+  wish,
+  onToggleWish,
 }: {
   allPlayers: Player[]
   currentUser: RoomUser | null
@@ -26,6 +28,9 @@ export default function PlayersTab({
   onStatusFilter: (v: string) => void
   /** Open the player's profile. */
   onOpen?: (p: Player) => void
+  /** Your starred players (room_players ids) and how to star one. */
+  wish?: Set<string>
+  onToggleWish?: (p: Player) => void
 }) {
   return (
     <div className="bg-slate-900 border border-white/10 rounded-2xl p-4 sm:p-8">
@@ -47,6 +52,7 @@ export default function PlayersTab({
             <option value="ALL">All status</option>
             <option value="UNSOLD">Unsold</option>
             <option value="SOLD">Sold</option>
+            {wish && <option value="WISH">★ My list ({wish.size})</option>}
           </select>
         </div>
       </div>
@@ -66,7 +72,7 @@ export default function PlayersTab({
               .filter(p => {
                 const q = playerSearch.toLowerCase()
                 const matchSearch = !q || p.player_name.toLowerCase().includes(q) || (p.team || '').toLowerCase().includes(q)
-                const matchStatus = statusFilter === 'ALL' || p.status === statusFilter
+                const matchStatus = statusFilter === 'ALL' || (statusFilter === 'WISH' ? Boolean(wish?.has(p.id)) : p.status === statusFilter)
                 return matchSearch && matchStatus
               })
               .map(player => {
@@ -87,15 +93,29 @@ export default function PlayersTab({
               return (
               <tr key={player.id} className={tooExpensive ? 'opacity-50' : ''}>
                 <td className="p-3">
+                  <div className="flex items-center gap-1">
+                  {wish && onToggleWish && (
+                    <button
+                      type="button"
+                      onClick={() => onToggleWish(player)}
+                      aria-pressed={wish.has(player.id)}
+                      aria-label={`Star ${player.player_name}`}
+                      title={wish.has(player.id) ? 'On your list: you’ll be told when they’re up' : 'Add to your list'}
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg text-lg hover:bg-white/10 ${wish.has(player.id) ? 'text-amber-300' : 'text-slate-500'}`}
+                    >
+                      {wish.has(player.id) ? '★' : '☆'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onOpen?.(player)}
-                    aria-label={`${player.player_name}, open profile`}
                     className="flex items-center gap-3 rounded-lg text-left hover:underline"
                   >
                     <PlayerAvatar src={player.image_url} name={player.player_name} team={player.team} size={32} className="w-8 h-8 rounded-full" />
                     <span className="text-white">{player.player_name}</span>
+                    <span className="sr-only">, open profile</span>
                   </button>
+                  </div>
                 </td>
                 <td className="p-3 text-slate-300">{player.team || '—'}</td>
                 <td className="p-3 text-slate-300">{player.player_type}</td>

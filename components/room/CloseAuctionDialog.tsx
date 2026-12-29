@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
 
 export const CLOSE_MESSAGE_MAX = 280
 
@@ -13,8 +14,10 @@ export default function CloseAuctionDialog({
   onConfirm: (message: string) => void
 }) {
   const [message, setMessage] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  useDialogFocus(box, true, onCancel)
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Close auction">
+    <div ref={box} className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Close auction">
       <div className="w-full max-w-md rounded-2xl border border-slate-600 bg-slate-900 p-5 shadow-2xl">
         <h3 className="text-lg font-bold text-white">Close the auction for now?</h3>
         <p className="mt-1 text-sm text-slate-300">

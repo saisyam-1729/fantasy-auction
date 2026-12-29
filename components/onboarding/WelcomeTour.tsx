@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { Button, cx } from '@/components/ui'
@@ -59,6 +60,8 @@ export default function WelcomeTour() {
   const [step, setStep] = useState(0)
   const [alerts, setAlerts] = useState<'idle' | 'busy' | 'on' | string>('idle')
   const primary = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
+  useDialogFocus(dialog, open)
 
   useEffect(() => {
     if (!open) return
@@ -105,10 +108,10 @@ export default function WelcomeTour() {
 
   // In a portal: the page's slide-in animation would otherwise become the "screen" that fixed positioning measures against
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Welcome tour">
+    <div ref={dialog} className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Welcome tour">
       <div className="screen-in w-full max-w-md rounded-t-3xl border border-white/10 bg-slate-900 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:pb-5">
         <div className="mb-4 flex items-center justify-between">
-          <div className="flex gap-1.5" aria-label={`Step ${step + 1} of ${SLIDES.length}`}>
+          <div className="flex gap-1.5" role="img" aria-label={`Step ${step + 1} of ${SLIDES.length}`}>
             {SLIDES.map((s, i) => (
               <span key={s.kicker} className={cx('h-1.5 rounded-full transition-all', i === step ? 'w-6 bg-emerald-400' : 'w-1.5 bg-white/20')} />
             ))}

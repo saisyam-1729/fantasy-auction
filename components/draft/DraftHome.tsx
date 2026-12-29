@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { DEFAULT_PICKS_PER_TEAM, DRAFT_MAX_TEAMS, DRAFT_MIN_TEAMS, PICK_TIMER_OPTIONS, type DraftStatus } from '@/lib/draft'
 import type { CricketEvent } from '@/lib/events'
 import { inviteText } from '@/lib/invite'
+import { shareOrCopy } from '@/lib/share'
 import RulesEditor from '@/components/draft/RulesEditor'
 import { EMPTY_RULES_FORM, rulesFromForm, type RulesForm } from '@/lib/squadRules'
 
@@ -75,6 +76,14 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
   function go(next: 'menu' | 'create' | 'join') {
     setMessage('')
     setView(next)
+  }
+
+  async function share(text: string) {
+    const r = await shareOrCopy(text)
+    if (r === 'copied') setToast('Invite copied: paste it to your friends')
+    else if (r === 'failed') setToast('Could not share. Send the ID and key by hand.')
+    else return
+    setTimeout(() => setToast(''), 2600)
   }
 
   async function copy(text: string, label: string) {
@@ -163,10 +172,10 @@ export default function DraftHome({ event }: { event: CricketEvent & { pool: str
         ))}
         <button
           type="button"
-          onClick={() => void copy(inviteText(window.location.origin, `${event.name} draft`, created.code, created.key), 'Invite')}
+          onClick={() => void share(inviteText(window.location.origin, `${event.name} draft`, created.code, created.key))}
           className="w-full mb-4 py-3 rounded-xl border-2 border-emerald-500/60 text-emerald-200 font-semibold hover:bg-emerald-500/10 transition"
         >
-          Copy invite link
+          Share invite link
         </button>
         {toast && <p className="text-center text-green-300 text-sm mb-3">{toast}</p>}
         <button type="button" onClick={() => router.push(`/draft/${created.id}`)} className={primary}>

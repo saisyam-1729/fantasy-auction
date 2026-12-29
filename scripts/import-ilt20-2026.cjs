@@ -39,6 +39,12 @@ const EXTRA = [
   { '#': 147, Team: 'Sharjah Warriorz', Player: 'Harshit Kaushik', Role: 'All-rounder', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
   { '#': 148, Team: 'Abu Dhabi Knight Riders', Player: 'Tahir Zaman', Role: 'All-rounder', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
   { '#': 149, Team: 'Sharjah Warriorz', Player: 'Luqman Faisal', Role: 'Unknown', 'Role Confidence': 'Low', 'Base Price (₹ Lakh)': 50 },
+  // scored in ESPN scorecards but missing from the list (sync log, 2026-12-28)
+  { '#': 150, Team: 'Dubai Capitals', Player: 'Rehan Ahmed', Role: 'All-rounder', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
+  { '#': 151, Team: 'Desert Vipers', Player: 'Faheem Ashraf', Role: 'All-rounder', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
+  { '#': 152, Team: 'Dubai Capitals', Player: 'Siyam Khan', Role: 'Unknown', 'Role Confidence': 'Low', 'Base Price (₹ Lakh)': 50 },
+  { '#': 153, Team: 'Desert Vipers', Player: "Ethan D'Souza", Role: 'Unknown', 'Role Confidence': 'Low', 'Base Price (₹ Lakh)': 50 },
+  { '#': 154, Team: 'MI Emirates', Player: 'Srikar Bharat', Role: 'WK-Batter', 'Role Confidence': 'High', 'Base Price (₹ Lakh)': 50 },
 ]
 rows.push(...EXTRA)
 

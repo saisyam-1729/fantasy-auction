@@ -36,6 +36,10 @@ const until = dayArg ? new Date(`${dayArg}T00:00:00+05:30`).toISOString() : unde
     if (dayArg) await c.query("select set_config('app.points_day', $1, false)", [dayArg])
     const sources = (await c.query("select pool, url, fixtures_url, espn_league, to_char(espn_from at time zone 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') espn_from from fantasy_sources order by pool")).rows
     for (const src of sources) {
+      if (src.espn_from && new Date(src.espn_from).getTime() > Date.now()) {
+        console.log(`${src.pool}: season starts ${src.espn_from.slice(0, 10)}, skipped`)
+        continue
+      }
       const last = (await c.query('select source_rows from points_sync_log where pool=$1 order by ran_at desc limit 1', [src.pool])).rows[0]
       const total = Number((await c.query('select coalesce(sum(points),0) t from player_points where pool=$1', [src.pool])).rows[0].t)
       const pool = (await c.query('select id::int, team, player_name from draft_pool_players where pool=$1', [src.pool])).rows

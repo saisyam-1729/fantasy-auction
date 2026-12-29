@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { DEFAULT_MIN_SQUAD, DEFAULT_MAX_SQUAD } from '@/lib/purse'
 import { DEFAULT_FORM, parseSettingsForm, type SettingsForm } from '@/lib/roomSettings'
 import { inviteText } from '@/lib/invite'
+import { shareOrCopy } from '@/lib/share'
 
 const field =
   'w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-transparent transition'
@@ -175,11 +176,16 @@ export default function CreateAuctionRoom({
         <button
           type="button"
           onClick={() =>
-            void copyText(inviteText(window.location.origin, `${eventName ? eventName + ' ' : ''}auction room`, created.roomId, created.roomKey), 'Invite')
+            void shareOrCopy(inviteText(window.location.origin, `${eventName ? eventName + ' ' : ''}auction room`, created.roomId, created.roomKey)).then((r) => {
+              if (r === 'copied' || r === 'failed') {
+                setToast(r === 'copied' ? 'Invite copied: paste it to your friends' : 'Could not share. Send the ID and key by hand.')
+                setTimeout(() => setToast(''), 2600)
+              }
+            })
           }
           className="w-full mb-6 py-3 rounded-xl border-2 border-yellow-500/60 text-yellow-200 font-semibold hover:bg-yellow-500/10 transition"
         >
-          Copy invite link
+          Share invite link
         </button>
         {toast && <p className="text-center text-green-300 text-sm mb-4">{toast}</p>}
 

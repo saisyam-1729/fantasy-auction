@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
-import { Badge, Button, Card, PageHeader, inputClass, SkeletonList } from '@/components/ui'
+import { Badge, Button, Card, LoadError, PageHeader, inputClass, SkeletonList } from '@/components/ui'
 import { parseInviteHash } from '@/lib/invite'
 import type { LeagueListItem } from '@/lib/leagues'
 import { useCachedState } from '@/hooks/useCachedState'
@@ -14,6 +14,7 @@ export default function LeaguesPage() {
   const router = useRouter()
   const { supabase, user } = useSession()
   const [leagues, setLeagues] = useCachedState<LeagueListItem[] | null>(`leagues:${user.id}`, null)
+  const [failed, setFailed] = useCachedState<boolean>(`leagues:${user.id}:failed`, false)
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [key, setKey] = useState('')
@@ -22,9 +23,11 @@ export default function LeaguesPage() {
   const tried = useRef(false)
 
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc('my_leagues')
+    const { data, error } = await supabase.rpc('my_leagues')
+    setFailed(Boolean(error))
+    if (error) return
     setLeagues(((data ?? []) as LeagueListItem[]).map((l) => ({ ...l, members: Number(l.members), rooms: Number(l.rooms) })))
-  }, [supabase, setLeagues])
+  }, [supabase, setLeagues, setFailed])
 
   useEffect(() => {
     void load()
@@ -77,7 +80,10 @@ export default function LeaguesPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Card>
           <h2 className="mb-3 text-lg font-bold text-white">Your leagues</h2>
-          {leagues == null ? (
+          {failed && leagues != null && <LoadError stale what="your leagues" onRetry={() => void load()} />}
+          {leagues == null && failed ? (
+            <LoadError what="your leagues" onRetry={() => void load()} />
+          ) : leagues == null ? (
             <SkeletonList />
           ) : leagues.length === 0 ? (
             <p className="text-sm text-slate-300">No leagues yet. Start one, or join with a friend’s code.</p>

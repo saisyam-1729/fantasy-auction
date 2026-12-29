@@ -32,6 +32,9 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
       await p.page.waitForURL('**/room/*')
     }
 
+    // the lobby offers an invite to share again
+    for (const p of players) await expect(p.page.getByRole('button', { name: 'Invite friends' })).toBeVisible()
+
     // ---- everyone is ready; the auction starts by itself (or with the host's button)
     for (const p of players) await p.page.getByRole('button', { name: 'I am ready' }).click()
     const startNow = host.page.getByRole('button', { name: 'Start auction now' })
@@ -84,6 +87,10 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
     const profile = c.page.getByRole('dialog', { name: /player profile/ })
     await expect(profile).toBeVisible()
     await expect(profile.getByText('Base price')).toBeVisible()
+    // C stars the next lot: it's on their list, and the room says it's up next
+    await profile.getByRole('button', { name: /Add to your list/ }).click()
+    await expect(profile.getByRole('button', { name: /On your list/ })).toBeVisible()
+    await expect(c.page.getByText(/from your list is up next|is on the block now/)).toBeVisible()
     await profile.getByRole('button', { name: 'Close' }).click()
     await expect(profile).toHaveCount(0)
 
@@ -93,8 +100,32 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
     await c.context.setOffline(false)
     await expect(c.page.getByText(/Back online/)).toBeVisible({ timeout: 15_000 })
 
+    // ---- C turns on auto-bid: it outbids B at once, and answers B's next bid by itself
+    await c.page.getByLabel('Auto-bid up to').selectOption({ index: 3 })
+    await c.page.getByRole('button', { name: 'Start', exact: true }).click()
+    await expect(c.page.getByText(/Auto-bid on, up to/)).toBeVisible()
+    await expect(c.page.getByText('You hold the highest bid')).toBeVisible({ timeout: 10_000 })
+    await b.page.getByRole('button', { name: /^Bid / }).click()
+    await expect(b.page.getByText('You hold the highest bid')).toBeVisible()
+    // C's auto-bid answers: B is outbid again without C touching anything
+    await expect(b.page.getByText('You hold the highest bid')).toBeHidden({ timeout: 10_000 })
+    await expect(c.page.getByText('You hold the highest bid')).toBeVisible({ timeout: 10_000 })
+
+    // ---- chat: C writes, the host sees a "new" count on the Chat tab, then reads it
+    await c.page.getByRole('button', { name: 'Chat', exact: true }).click()
+    await c.page.getByRole('textbox', { name: 'Message' }).fill('Good luck everyone')
+    await c.page.getByRole('button', { name: 'Send' }).click()
+    await expect(c.page.getByRole('log', { name: 'Messages' }).getByText('Good luck everyone')).toBeVisible()
+    await expect(host.page.getByRole('button', { name: 'Chat (1 new)' })).toBeVisible({ timeout: 10_000 })
+    await host.page.getByRole('button', { name: 'Chat (1 new)' }).click()
+    await expect(host.page.getByRole('log', { name: 'Messages' }).getByText('Good luck everyone')).toBeVisible()
+    for (const p of [host, c]) await p.page.getByRole('button', { name: 'Live Auction' }).click()
+
     // ---- the host sells the lot
     await host.page.getByRole('button', { name: /Hammer/ }).click()
+    // the buyer (C, through auto-bid) gets a moment of their own; watch for it while the
+    // database check below runs, since the message only stays a few seconds
+    const won = expect(c.page.getByText(/is yours for/)).toBeVisible({ timeout: 15_000 })
     await expect
       .poll(
         async () =>
@@ -111,8 +142,7 @@ test('an ILT20 auction: create, invite, ready, live bid reaches everyone at once
         { timeout: 15_000 }
       )
       .toBe(1)
-    // the buyer gets a moment of their own
-    await expect(b.page.getByText(/is yours for/)).toBeVisible({ timeout: 15_000 })
+    await won
     // everyone's screen moves on to the next lot
     await expect(c.page.getByText('1 / 2').first()).toBeVisible({ timeout: 10_000 }).catch(() => {})
 

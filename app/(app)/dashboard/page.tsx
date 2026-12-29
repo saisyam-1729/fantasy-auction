@@ -5,7 +5,7 @@ import { useCachedState } from '@/hooks/useCachedState'
 import PullToRefresh from '@/components/ui/PullToRefresh'
 import Link from 'next/link'
 import { useSession } from '@/components/shell/AppShell'
-import { Badge, Button, Card, PageHeader, SkeletonList } from '@/components/ui'
+import { Badge, Button, Card, LoadError, PageHeader, SkeletonList } from '@/components/ui'
 import { EVENTS, auctionHasLeaderboard, eventForInventory, poolLabel } from '@/lib/events'
 import { MEDALS, formatPoints, pointsGain, rankMove, type Leaderboard } from '@/lib/fantasyPoints'
 import { teamLabel, type DraftStatus } from '@/lib/draft'
@@ -50,6 +50,7 @@ export default function HomePage() {
   const [recaps, setRecaps] = useCachedState<RecapItem[]>(k + 'recaps', [])
   const [fixtures, setFixtures] = useCachedState<Fixture[]>(k + 'fixtures', [])
   const [mine, setMine] = useCachedState<MyPlayersForEvent[]>(k + 'mine', [])
+  const [failed, setFailed] = useCachedState<boolean>(k + 'failed', false)
 
   const load = useCallback(
     async (alive: () => boolean) => {
@@ -58,6 +59,9 @@ export default function HomePage() {
         supabase.from('rooms').select('id, room_id, room_name, player_inventory_type, created_at').order('created_at', { ascending: false }).limit(30),
       ])
       if (!alive()) return
+      const broken = Boolean(drafts.error || auctions.error)
+      setFailed(broken)
+      if (broken) return
       const items: RoomItem[] = [
         ...(drafts.data ?? []).map((d) => {
           const [status, tone] = DRAFT_STATUS[d.status as DraftStatus] ?? ['', 'grey']
@@ -149,7 +153,7 @@ export default function HomePage() {
       setRecaps(recapItems)
       setMine(myPlayers)
     },
-    [supabase, user.id, setRooms, setStandings, setRecaps, setFixtures, setMine]
+    [supabase, user.id, setRooms, setStandings, setRecaps, setFixtures, setMine, setFailed]
   )
 
   useEffect(() => {
@@ -163,9 +167,13 @@ export default function HomePage() {
       void load(() => live)
     }
     document.addEventListener('visibilitychange', onVisible)
+    // the connection came back: catch up at once
+    const onOnline = () => void load(() => live)
+    window.addEventListener('online', onOnline)
     return () => {
       live = false
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onOnline)
     }
   }, [load])
 
@@ -188,6 +196,7 @@ export default function HomePage() {
         }
       />
 
+      {failed && rooms != null && <LoadError stale what="your rooms" onRetry={() => void refresh()} />}
       {rooms != null && <FestiveBanner />}
       {rooms != null && rooms.length === 0 && <WelcomeTour />}
       {rooms != null && <GettingStarted hasRoom={rooms.length > 0} />}
@@ -203,7 +212,9 @@ export default function HomePage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2" as="section">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Your rooms</h2>
-          {rooms == null ? (
+          {rooms == null && failed ? (
+            <LoadError what="your rooms" onRetry={() => void refresh()} />
+          ) : rooms == null ? (
             <SkeletonList />
           ) : rooms.length === 0 ? (
             <p className="text-sm text-slate-300">

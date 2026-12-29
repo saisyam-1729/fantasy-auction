@@ -11,7 +11,7 @@
  * points from every finished ESPN match that started at or after the source's `espn_from`.
  * Recomputed in full each night, so a corrected scorecard is picked up and a rerun is harmless.
  */
-import { normName, type SourceRow } from '@/lib/fantasyPoints'
+import { normName, teamKey, type SourceRow } from '@/lib/fantasyPoints'
 import type { Fixture } from '@/lib/fixtures'
 
 export const POINTS = { run: 1, wicket: 20, catch: 10, stumping: 25 } as const
@@ -88,10 +88,10 @@ export function parseEvents(scoreboard: { events?: ScoreboardEvent[] }): EspnEve
 
 /** Fixtures for the Match Day card; both teams must be the event's own (from the player pool). */
 export function eventFixtures(events: EspnEvent[], teams: string[]): Fixture[] {
-  const known = new Map(teams.map((t) => [normName(t), t]))
+  const known = new Map(teams.map((t) => [teamKey(t), t]))
   const out: Fixture[] = []
   for (const e of events) {
-    const [a, b] = e.teams.map((t) => known.get(normName(t)))
+    const [a, b] = e.teams.map((t) => known.get(teamKey(t)))
     if (a && b) out.push({ match_id: `espn-${e.id}`, team_a: a, team_b: b, starts_at: e.date })
   }
   return out.sort((x, y) => x.starts_at.localeCompare(y.starts_at))

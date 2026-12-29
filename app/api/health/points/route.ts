@@ -4,8 +4,9 @@ import { createClient } from '@supabase/supabase-js'
 export const dynamic = 'force-dynamic'
 
 /**
- * Is the nightly points update healthy? 200 when every points source updated within
- * the last 30 hours, 503 when one did not (a night was missed). It returns only counts
+ * Is the nightly points update healthy? 200 when every points source saved today's update
+ * (checked from 6:00 am India time) and every player who scored was matched; 503 when a
+ * night was missed or scoring players need a name mapping or adding. It returns only counts
  * and times (see supabase/points_health.sql), so it is safe to leave public.
  *
  * Point an uptime monitor at it, or let the GitHub "points watchdog" workflow call it:

@@ -322,6 +322,14 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
       player={sheetPlayer && { key: String(sheetPlayer.id), name: sheetPlayer.player_name, image: sheetPlayer.image_url ?? null, team: sheetPlayer.team, role: sheetPlayer.role }}
       facts={sheetFacts}
       load={sheetPlayer && loadForm ? () => loadForm(sheetPlayer.id) : undefined}
+      compare={
+        loadForm
+          ? {
+              candidates: pool.map((p) => ({ key: String(p.id), name: p.player_name, image: p.image_url ?? null, team: p.team, role: p.role })),
+              load: (key) => loadForm(Number(key)),
+            }
+          : undefined
+      }
       onClose={() => setSheetId(null)}
       actions={
         sheetPlayer && wishlist && !sheetOwner ? (
@@ -448,7 +456,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
             <p className="text-xs uppercase tracking-wide text-slate-300">
               Round {round} · pick {pickInRound} of {n} · overall {pickNo + 1} of {total}
             </p>
-            <p className="text-xl font-bold text-white">{myTurn ? 'Your pick!' : `${teamLabel(onClock)} is picking`}</p>
+            <p className="text-xl font-bold text-white" aria-live="polite">{myTurn ? 'Your pick!' : `${teamLabel(onClock)} is picking`}</p>
           </div>
           {secondsLeft != null && (
             <span
@@ -480,8 +488,8 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
                 : ''}
         </p>
         {next.length > 0 && (
-          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
-            <span className="text-xs text-slate-400 self-center shrink-0">Next:</span>
+          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" tabIndex={0} role="group" aria-label="Next picks">
+            <span className="text-xs text-slate-300 self-center shrink-0">Next:</span>
             {next.map((x) => (
               <span key={x.pickNo} className={cx('shrink-0 text-xs px-2 py-1 rounded-lg', x.member?.id === me?.id ? 'bg-emerald-500/30 text-emerald-100' : 'bg-slate-800/70 text-slate-200')}>
                 {x.member ? teamLabel(x.member) : '?'}
@@ -570,7 +578,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
                           </span>
                         )}
                       </button>
-                      <span className="text-xs text-slate-400 shrink-0 truncate max-w-[45%]">{pl?.team}</span>
+                      <span className="text-xs text-slate-300 shrink-0 truncate max-w-[45%]">{pl?.team}</span>
                     </li>
                   )
                 })}

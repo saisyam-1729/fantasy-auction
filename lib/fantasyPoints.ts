@@ -43,6 +43,27 @@ export function parseStatzLeaders(html: string): SourceRow[] {
 }
 
 /** Lower case, no accents, no punctuation, single spaces. */
+/** Full team names as ESPN writes them, for lists that store a short code (the IPL list: CSK, MI, ...). */
+const TEAM_CODES: Record<string, string> = {
+  'chennai super kings': 'csk',
+  'mumbai indians': 'mi',
+  'royal challengers bengaluru': 'rcb',
+  'royal challengers bangalore': 'rcb',
+  'kolkata knight riders': 'kkr',
+  'delhi capitals': 'dc',
+  'sunrisers hyderabad': 'srh',
+  'rajasthan royals': 'rr',
+  'punjab kings': 'pbks',
+  'lucknow super giants': 'lsg',
+  'gujarat titans': 'gt',
+}
+
+/** A team name compared loosely: "Chennai Super Kings" and "CSK" are the same team. */
+export function teamKey(s: string): string {
+  const n = normName(s)
+  return TEAM_CODES[n] ?? n
+}
+
 export function normName(s: string): string {
   return s
     .normalize('NFD')
@@ -66,6 +87,7 @@ export const NAME_ALIASES: Record<string, string> = {
   'philip salt': 'phil salt',
   // ESPN scorecards
   'muhammad zuhaib': 'zuhaib zubair',
+  'nangeyalia khan': 'nangeyalia kharote',
 }
 
 /**
@@ -86,12 +108,12 @@ export function matchPoints(source: SourceRow[], pool: PoolPlayer[]): { matched:
   for (const r of source) {
     const n = normName(r.name)
     const candidates = byName.get(n) ?? byName.get(NAME_ALIASES[n] ?? '') ?? []
-    const sameTeam = candidates.filter((p) => normName(p.team) === normName(r.team))
+    const sameTeam = candidates.filter((p) => teamKey(p.team) === teamKey(r.team))
     let pick = sameTeam.length === 1 ? sameTeam[0] : candidates.length === 1 ? candidates[0] : null
     if (!pick && candidates.length === 0) {
       const words = n.split(' ')
       const loose = pool.filter((p) => {
-        if (normName(p.team) !== normName(r.team)) return false
+        if (teamKey(p.team) !== teamKey(r.team)) return false
         const other = normName(p.player_name).split(' ')
         const within = (a: string[], b: string[]) => a.length >= 2 && a.every((w) => b.includes(w))
         return within(words, other) || within(other, words)

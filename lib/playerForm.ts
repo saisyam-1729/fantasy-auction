@@ -42,3 +42,31 @@ export function shortDay(day: string): string {
   if (Number.isNaN(d.getTime())) return day
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
 }
+
+export type CompareRow = { label: string; a: number | null; b: number | null; better: 'a' | 'b' | null }
+
+/**
+ * Two players side by side: season points, matches, points per match, points over the last
+ * five nights and their best night. `better` marks the higher number (null on a tie or a gap).
+ */
+export function compareForms(a: PlayerForm | null, b: PlayerForm | null): CompareRow[] {
+  const recent = (f: PlayerForm | null) => (f ? dailyGains(f.days).slice(-5).reduce((s, g) => s + g.gain, 0) : null)
+  const bestNight = (f: PlayerForm | null) => {
+    if (!f) return null
+    const g = dailyGains(f.days)
+    return g.length ? Math.max(...g.map((x) => x.gain)) : 0
+  }
+  const rows: [string, number | null, number | null][] = [
+    ['Season pts', a?.points ?? null, b?.points ?? null],
+    ['Matches', a?.matches ?? null, b?.matches ?? null],
+    ['Per match', a ? perMatch(a) : null, b ? perMatch(b) : null],
+    ['Last 5 nights', recent(a), recent(b)],
+    ['Best night', bestNight(a), bestNight(b)],
+  ]
+  return rows.map(([label, x, y]) => ({
+    label,
+    a: x == null ? null : Math.round(x * 10) / 10,
+    b: y == null ? null : Math.round(y * 10) / 10,
+    better: x == null || y == null || x === y ? null : x > y ? 'a' : 'b',
+  }))
+}

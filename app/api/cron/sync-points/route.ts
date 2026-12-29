@@ -16,6 +16,10 @@ export const maxDuration = 60
  * baseline, or a statz points page; see lib/pointsSources), match players to the draft pool,
  * and store totals plus today's player and standings snapshots.
  *
+ * A second cron at 23:30 UTC (5:00 am IST) calls it with ?retry=1: that run only updates
+ * sources with no successful update in the last 12 hours, so a night that failed (ESPN down,
+ * a timeout) is caught up the same morning. Notifications are sent once per day either way.
+ *
  * Needs on the host: CRON_SECRET (Vercel sends it as a Bearer token) and
  * SUPABASE_SERVICE_ROLE_KEY (the only role allowed to write points).
  * Run by hand locally with `node scripts/sync-points.cjs`.
@@ -39,10 +43,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  const retry = request.nextUrl.searchParams.get('retry') === '1'
   const report: Record<string, unknown>[] = []
   let failed = false
   for (const src of sources ?? []) {
     try {
+      // a season that has not started yet: nothing to read (ESPN has no match days yet)
+      if (src.espn_from && new Date(src.espn_from).getTime() > Date.now()) {
+        report.push({ pool: src.pool, skipped: `season starts ${String(src.espn_from).slice(0, 10)}` })
+        continue
+      }
+      if (retry) {
+        const since = new Date(Date.now() - 12 * 3600_000).toISOString()
+        const { data: recent } = await db.from('points_sync_log').select('id').eq('pool', src.pool).gte('ran_at', since).limit(1)
+        if (recent && recent.length > 0) {
+          report.push({ pool: src.pool, skipped: 'already updated tonight' })
+          continue
+        }
+      }
       // the last good update, to sanity-check a points page against
       const { data: last } = await db.from('points_sync_log').select('source_rows').eq('pool', src.pool).order('ran_at', { ascending: false }).limit(1)
       const { data: totals } = await db.from('player_points').select('points').eq('pool', src.pool)

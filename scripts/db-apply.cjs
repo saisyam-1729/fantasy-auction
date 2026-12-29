@@ -49,6 +49,10 @@ const ORDER = [
   'push.sql',
   'points_health.sql',
   'points_espn.sql',
+  'ipl_points.sql',
+  'auction_wishlist.sql',
+  'room_chat.sql',
+  'security_fixes.sql',
   'realtime_tables.sql',
 ]
 

@@ -156,7 +156,6 @@ export default function DraftPool({
                 type="button"
                 onClick={() => onOpen?.(p)}
                 disabled={!onOpen}
-                aria-label={onOpen ? `${p.player_name}, open profile` : undefined}
                 className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left enabled:hover:bg-white/[0.04] sm:gap-3 disabled:cursor-default"
               >
                 {mode !== 'list' && <PlayerAvatar src={p.image_url ?? null} name={p.player_name} team={p.team} size={36} className="w-9 h-9 rounded-full shrink-0" />}
@@ -171,6 +170,7 @@ export default function DraftPool({
                     {p.notes?.startsWith('Standby') ? ' · Standby' : ''}
                   </span>
                 </span>
+                {onOpen && <span className="sr-only">, open profile</span>}
               </button>
               {pts != null && pts !== 0 && <span className="shrink-0 text-xs font-semibold text-sky-300">{formatPoints(pts)} pts</span>}
               {wishlist && mode === 'list' && (

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080c16" />
+    <title>Offline · Fantasy Cricket</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #080c16; color: #e8ecf5; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      main { min-height: 100%; display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center; }
+      .badge { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 14px; display: grid; place-items: center; background: #b0e221; color: #080c16; font: 800 24px/1 'Arial Narrow', ui-sans-serif, sans-serif; }
+      h1 { margin: 0 0 8px; font: 800 28px/1.1 'Arial Narrow', ui-sans-serif, sans-serif; text-transform: uppercase; letter-spacing: .03em; color: #fff; }
+      p { margin: 0 auto 20px; max-width: 22rem; color: #a9b4cb; font-size: 15px; line-height: 1.5; }
+      button { min-height: 44px; padding: 10px 20px; border: 0; border-radius: 12px; background: #fff; color: #080c16; font: 700 15px/1 ui-sans-serif, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; cursor: pointer; }
+      button:focus-visible { outline: 2px solid #b0e221; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <div class="badge" aria-hidden="true">FC</div>
+        <h1>You’re offline</h1>
+        <p>Fantasy Cricket needs a connection to load this page. It will open as soon as you’re back online.</p>
+        <button type="button" onclick="location.reload()">Try again</button>
+      </div>
+    </main>
+    <script>
+      window.addEventListener('online', function () { location.reload() })
+    </script>
+  </body>
+</html>

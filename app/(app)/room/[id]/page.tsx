@@ -16,6 +16,11 @@ import { useConfirm, useToast } from '@/components/ui/feedback'
 import PlayerSheet from '@/components/players/PlayerSheet'
 import { parsePlayerForm } from '@/lib/playerForm'
 import { bidButtonLabel, bidButtonState } from '@/lib/bidButton'
+import { autoBidAction, autoBidLimits, type AutoBid } from '@/lib/autoBid'
+import AutoBidControl from '@/components/room/AutoBidControl'
+import RoomChat from '@/components/room/RoomChat'
+import { inviteText } from '@/lib/invite'
+import { shareOrCopy } from '@/lib/share'
 import { DEFAULT_MIN_SQUAD, DEFAULT_MAX_SQUAD, purseLock } from '@/lib/purse'
 import { computeInsights, rivalsStrip } from '@/lib/insights'
 import InsightsPanel from '@/components/InsightsPanel'
@@ -69,7 +74,9 @@ export default function RoomPage() {
   const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null)
   const [mySquad, setMySquad] = useState<Player[]>([])
   const [allPlayers, setAllPlayers] = useState<Player[]>([])
-  const [activeTab, setActiveTab] = useState<'auction' | 'squad' | 'leaderboard' | 'players' | 'insights'>('auction')
+  const [activeTab, setActiveTab] = useState<'auction' | 'squad' | 'leaderboard' | 'players' | 'insights' | 'chat'>('auction')
+  const [chatUnread, setChatUnread] = useState(0)
+  const [invite, setInvite] = useState<{ code: string; key: string } | null>(null)
   const [bidMessage, setBidMessage] = useState('')
   const [bidHistory, setBidHistory] = useState<BidHistoryEntry[]>([])
   const [upcomingLots, setUpcomingLots] = useState<Player[]>([])
@@ -147,6 +154,7 @@ export default function RoomPage() {
       }
 
       console.log('Room found:', room.room_name)
+      if (room.room_id && room.room_key) setInvite({ code: String(room.room_id), key: String(room.room_key) })
 
       const rf = (room as { auction_filters?: unknown }).auction_filters
       if (rf && typeof rf === 'object' && rf !== null && !Array.isArray(rf)) {
@@ -1102,6 +1110,91 @@ export default function RoomPage() {
       : null
   const showMiniBar = activeTab !== 'auction' && Boolean(bidBtn && auctionState?.is_active && currentPlayer)
 
+  // Wishlist: players you starred. The room tells you when one is up next or on the block.
+  const [wish, setWish] = useState<Set<string>>(() => new Set())
+  useEffect(() => {
+    if (!roomId) return
+    let live = true
+    void supabase
+      .from('auction_wishlist')
+      .select('room_player_id')
+      .eq('room_id', roomId)
+      .then(({ data }) => {
+        if (live && data) setWish(new Set(data.map((r) => r.room_player_id as string)))
+      })
+    return () => {
+      live = false
+    }
+  }, [supabase, roomId])
+  async function toggleWish(id: string) {
+    if (!roomId) return
+    const had = wish.has(id)
+    const flip = (on: boolean) =>
+      setWish((w) => {
+        const next = new Set(w)
+        if (on) next.add(id)
+        else next.delete(id)
+        return next
+      })
+    flip(!had)
+    const { error } = had
+      ? await supabase.from('auction_wishlist').delete().eq('room_player_id', id)
+      : await supabase.from('auction_wishlist').insert({ room_id: roomId, room_player_id: id })
+    if (error) {
+      flip(had)
+      toast('Your list didn’t save. Try again.', 'error')
+    }
+  }
+  const nextLot = upcomingLots[0] ?? null
+  const wishToldRef = useRef(new Set<string>())
+  useEffect(() => {
+    const tell = (key: string, text: string) => {
+      if (wishToldRef.current.has(key)) return
+      wishToldRef.current.add(key)
+      toast(text, 'info')
+      buzz([80, 60, 80])
+    }
+    if (currentPlayer && auctionState?.is_active && wish.has(currentPlayer.id)) tell('now:' + currentPlayer.id, `★ ${currentPlayer.player_name} is on the block now`)
+    else if (nextLot && wish.has(nextLot.id)) tell('next:' + nextLot.id, `★ ${nextLot.player_name} from your list is up next`)
+  }, [currentPlayer, nextLot, wish, auctionState?.is_active, toast])
+
+  // Auto-bid: "bid for me up to X" on this lot, a step at a time, while this room is open.
+  const [autoBid, setAutoBid] = useState<AutoBid | null>(null)
+  const lotId = auctionState?.is_active ? (auctionState.current_player_id ?? null) : null
+  const autoAction = autoBidAction({ auto: autoBid, lotId, button: bidBtn, countdown })
+  const autoOn = autoBid != null && (autoAction === 'bid' || autoAction === 'wait')
+  const autoLimits = useMemo(
+    () => (auctionState && myPurse ? autoBidLimits(auctionState.current_bid, myPurse.freeToSpend, slabs) : []),
+    [auctionState, myPurse, slabs]
+  )
+  const placeBidRef = useRef(placeBid)
+  useEffect(() => {
+    placeBidRef.current = placeBid
+  })
+  const autoNextPrice = bidBtn?.nextPrice ?? null
+  const autoRaise = bidBtn?.raise ?? null
+  const autoEndedRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!autoBid) return
+    if (autoAction === 'limit' || autoAction === 'cannot') {
+      // say why it stopped, once per lot
+      const key = `${autoBid.lotId}:${autoBid.max}`
+      if (autoEndedRef.current === key) return
+      autoEndedRef.current = key
+      toast(
+        autoAction === 'limit'
+          ? `Auto-bid stopped: the next bid is above your ${formatMoney(autoBid.max)} limit.`
+          : 'Auto-bid stopped: you can’t bid any more on this player.',
+        'info'
+      )
+      return
+    }
+    if (autoAction !== 'bid' || autoRaise == null) return
+    // a short, human pause before answering a rival's bid
+    const t = window.setTimeout(() => void placeBidRef.current(autoRaise), 700)
+    return () => window.clearTimeout(t)
+  }, [autoBid, autoAction, autoNextPrice, autoRaise, toast])
+
   const cueSound = sound.cue
   // A new bid: a blip when it is someone else's, a buzz and a falling tone when it takes the lead from you.
   const heldByMeRef = useRef(false)
@@ -1179,6 +1272,22 @@ export default function RoomPage() {
             player={lot && { key: lot.id, name: lot.player_name, image: lot.image_url, team: lot.team ?? null, role: lot.player_type }}
             facts={facts}
             load={lot ? async () => parsePlayerForm((await supabase.rpc('auction_player_form', { p_room_player_id: lot.id })).data) : undefined}
+            actions={
+              lot && lot.status !== 'SOLD' ? (
+                <button
+                  type="button"
+                  onClick={() => toggleWish(lot.id)}
+                  aria-pressed={wish.has(lot.id)}
+                  className="w-full rounded-xl border border-amber-300/40 px-4 py-2.5 text-sm font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-300/10"
+                >
+                  {wish.has(lot.id) ? '★ On your list (remove)' : '☆ Add to your list'}
+                </button>
+              ) : undefined
+            }
+            compare={{
+              candidates: allPlayers.map((p) => ({ key: p.id, name: p.player_name, image: p.image_url, team: p.team ?? null, role: p.player_type })),
+              load: async (key) => parsePlayerForm((await supabase.rpc('auction_player_form', { p_room_player_id: key })).data),
+            }}
             onClose={() => setSheetLotId(null)}
           />
         )
@@ -1304,7 +1413,7 @@ export default function RoomPage() {
       )}
 
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1" role="navigation" aria-label="Room sections">
-        {(['auction', 'squad', 'leaderboard', 'players', 'insights'] as const).map(tab => (
+        {(['auction', 'squad', 'leaderboard', 'players', 'insights', 'chat'] as const).map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -1320,6 +1429,7 @@ export default function RoomPage() {
             {tab === 'leaderboard' && 'Leaderboard'}
             {tab === 'players' && 'All Players'}
             {tab === 'insights' && 'Insights'}
+            {tab === 'chat' && (chatUnread > 0 && activeTab !== 'chat' ? `Chat (${chatUnread} new)` : 'Chat')}
           </button>
         ))}
       </div>
@@ -1406,6 +1516,21 @@ export default function RoomPage() {
                             return `${r} of ${n} ready (${need} needed to start${n === MIN_PLAYERS_FOR_AUCTION ? ', all players' : ', strict majority'}).`
                           })()}
                   </p>
+
+                  {invite && allUsers.length < MAX_PLAYERS_IN_ROOM && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void shareOrCopy(inviteText(window.location.origin, 'auction room', invite.code, invite.key)).then((r) => {
+                          if (r === 'copied') toast('Invite copied: paste it to your friends', 'success')
+                          else if (r === 'failed') toast('Could not share. Send the room ID and key by hand.', 'error')
+                        })
+                      }
+                      className="mb-8 rounded-xl border-2 border-emerald-500/60 px-6 py-3 font-semibold text-emerald-200 hover:bg-emerald-500/10"
+                    >
+                      Invite friends
+                    </button>
+                  )}
 
                   {showHostTools && (
                     <div className="max-w-2xl mx-auto mb-8 rounded-2xl border border-amber-500/40 bg-slate-900/60 p-5 text-left">
@@ -1666,9 +1791,13 @@ export default function RoomPage() {
 
                   <div className="bg-slate-800/50 rounded-2xl p-4 sm:p-6 mb-6 border border-slate-700">
                     <div className="text-slate-400 text-xs uppercase text-center mb-2">Current Bid</div>
-                    <div className="font-display tnum text-6xl sm:text-7xl font-extrabold text-white text-center mb-2" aria-live="polite" aria-atomic="true">
+                    <div className="font-display tnum text-6xl sm:text-7xl font-extrabold text-white text-center mb-2">
                       {formatMoney(auctionState.current_bid)}
                     </div>
+                    {/* one spoken line per change: the bid, who holds it, and the auctioneer's call */}
+                    <p className="sr-only" aria-live="polite" aria-atomic="true">
+                      {`${formatMoney(auctionState.current_bid)}, held by ${auctionState.top_bidder_id === currentUser?.id ? 'you' : getTopBidderName()}.${callLabel ? ` ${callLabel}.` : ''}${auctionState.is_paused ? ' Paused.' : ''}`}
+                    </p>
                     <div className="text-center mb-4">
                       <span className="text-slate-400">Held by: </span>
                       <span className={`font-bold ${
@@ -1679,7 +1808,7 @@ export default function RoomPage() {
                     </div>
                     {countdown !== null && (
                       <div>
-                        <div className="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+                        <div className="w-full bg-slate-700 rounded-full h-2 overflow-hidden" aria-hidden="true">
                           <div
                             className={`h-2 rounded-full ${auctionState.is_paused ? '' : 'transition-all duration-1000'} ${
                               auctionState.is_paused
@@ -1712,6 +1841,15 @@ export default function RoomPage() {
                       <p className="text-center text-xs text-slate-500 mt-2">
                         {describeSlabs(slabs, formatMoney)}
                       </p>
+                      {lotId && (
+                        <AutoBidControl
+                          key={lotId}
+                          limits={autoLimits}
+                          activeMax={autoOn ? autoBid!.max : null}
+                          onStart={(max) => setAutoBid({ lotId, max })}
+                          onStop={() => setAutoBid(null)}
+                        />
+                      )}
                     </div>
                   )}
 
@@ -1738,7 +1876,6 @@ export default function RoomPage() {
                             type="button"
                             key={p.id}
                             onClick={() => setSheetLotId(p.id)}
-                            aria-label={`${p.player_name}, open profile`}
                             className="flex w-full items-center gap-3 bg-slate-800/40 hover:bg-slate-800/70 rounded-lg px-3 py-2 text-left"
                           >
                             <span className="text-slate-500 text-xs w-4 shrink-0">{i + 1}</span>
@@ -1750,10 +1887,14 @@ export default function RoomPage() {
                               className="w-7 h-7 rounded-full shrink-0"
                             />
                             <div className="flex-1 min-w-0">
-                              <div className="text-white text-xs font-medium truncate">{p.player_name}</div>
+                              <div className="text-white text-xs font-medium truncate">
+                                {wish.has(p.id) && <span className="mr-1 text-amber-300" aria-label="On your list">★</span>}
+                                {p.player_name}
+                              </div>
                               <div className="text-slate-500 text-[10px]">{p.player_type}{p.team ? ` · ${p.team}` : ''}{roomSort === 'sets' ? ` · ${setInfo(p.base_price, p.player_type).name}` : ''}</div>
                             </div>
                             <span className="text-slate-400 text-xs shrink-0">{formatMoney(p.base_price)}</span>
+                            <span className="sr-only">, open profile</span>
                           </button>
                         ))}
                       </div>
@@ -1798,6 +1939,18 @@ export default function RoomPage() {
           />
         )}
 
+        {roomId && currentUser?.user_id && (
+          <RoomChat
+            supabase={supabase}
+            kind="auction"
+            roomId={roomId}
+            userId={currentUser.user_id}
+            visible={activeTab === 'chat'}
+            onUnread={setChatUnread}
+            className={activeTab === 'chat' ? '' : 'hidden'}
+          />
+        )}
+
         {activeTab === 'insights' && (
           <div className="bg-slate-900 border border-white/10 rounded-2xl p-6">
             <h2 className="text-2xl font-bold text-white mb-4">Insights</h2>
@@ -1816,6 +1969,8 @@ export default function RoomPage() {
             statusFilter={playerStatusFilter}
             onStatusFilter={setPlayerStatusFilter}
             onOpen={(p) => setSheetLotId(p.id)}
+            wish={wish}
+            onToggleWish={(p) => toggleWish(p.id)}
           />
         )}
       </div>

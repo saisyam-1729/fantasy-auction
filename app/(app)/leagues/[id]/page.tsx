@@ -7,6 +7,7 @@ import { useSession } from '@/components/shell/AppShell'
 import { Badge, Button, Card, PageHeader, cx, Skeleton } from '@/components/ui'
 import { poolLabel, eventForInventory } from '@/lib/events'
 import { formatPoints } from '@/lib/fantasyPoints'
+import { shareOrCopy } from '@/lib/share'
 import { champions, leagueInviteText, scoringText, type LeagueStandings } from '@/lib/leagues'
 
 type Mine = { kind: 'draft' | 'auction'; id: string; name: string; event: string }
@@ -70,12 +71,9 @@ export default function LeaguePage() {
 
   async function copyInvite() {
     if (!data) return
-    try {
-      await navigator.clipboard.writeText(leagueInviteText(window.location.origin, data.league.name, data.league.code, data.league.key))
-      flash('Invite copied')
-    } catch {
-      flash('Copy failed. Share the code and key by hand.', true)
-    }
+    const r = await shareOrCopy(leagueInviteText(window.location.origin, data.league.name, data.league.code, data.league.key))
+    if (r === 'copied') flash('Invite copied: paste it to your friends')
+    else if (r === 'failed') flash('Could not share. Send the code and key by hand.', true)
   }
 
   if (error && !data) {

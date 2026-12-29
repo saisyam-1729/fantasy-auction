@@ -49,6 +49,15 @@ export default function DraftPreview({ state, me }: { state: 'lobby' | 'drafting
   }
   return (
     <DraftRoomView
+      loadForm={async (id) => {
+        // made-up but steady numbers, so the profile and compare views have something to show
+        let total = 0
+        const days = Array.from({ length: 8 }, (_, i) => {
+          total += ((id * 37 + i * 53) % 61) + (i % 3 === 0 ? 0 : 10)
+          return { day: `2026-12-${String(10 + i).padStart(2, '0')}`, total }
+        })
+        return { points: total, matches: 6 + (id % 4), days }
+      }}
       room={room}
       members={state === 'lobby' ? members.map((m, i) => (i < 3 ? m : { ...m, order_pos: null })) : members}
       picks={picks}

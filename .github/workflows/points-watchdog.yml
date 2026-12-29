@@ -1,8 +1,9 @@
 name: Points watchdog
 
-# Every morning (04:00 India time, after the 02:00 update) ask the app whether the
-# nightly points update ran. If a night was missed the app answers 503, this job
-# fails, and GitHub emails you (Settings -> Notifications -> Actions).
+# Every morning (06:00 India time, after the 02:00 update and its 05:00 retry) ask the
+# app whether today's points update ran and every scoring player was matched. If not,
+# the app answers 503, this job fails, and GitHub emails you
+# (Settings -> Notifications -> Actions). The log shows which pool and why.
 #
 # One-time setup: GitHub -> Settings -> Secrets and variables -> Actions -> Variables,
 # add APP_URL = your production address, e.g. https://your-app.vercel.app (no trailing slash).
@@ -10,7 +11,7 @@ name: Points watchdog
 
 on:
   schedule:
-    - cron: '30 22 * * *'
+    - cron: '30 0 * * *'
   workflow_dispatch:
 
 jobs:
@@ -29,6 +30,6 @@ jobs:
           code=$(echo "$body" | tail -n1)
           echo "$body" | head -n -1
           if [ "$code" != "200" ]; then
-            echo "::error::Points update is unhealthy (HTTP $code). A night was probably missed."
+            echo "::error::Points update needs attention (HTTP $code): a missed night (stale) or players scoring points who are not in the pool (unmatched_scoring)."
             exit 1
           fi

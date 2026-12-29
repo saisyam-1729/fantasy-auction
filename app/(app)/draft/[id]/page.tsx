@@ -10,6 +10,7 @@ import { parsePlayerForm } from '@/lib/playerForm'
 import { Button, Card, Skeleton } from '@/components/ui'
 import { poolLabel } from '@/lib/events'
 import { inviteText } from '@/lib/invite'
+import { shareOrCopy } from '@/lib/share'
 import {
   draftSummaryText,
   memberOnClock,
@@ -29,6 +30,7 @@ import { useSecondsLeft } from '@/hooks/useSecondsLeft'
 import { useTurnSound } from '@/hooks/useTurnSound'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { notifyTrade, notifyTurn } from '@/lib/pushClient'
+import RoomChat from '@/components/room/RoomChat'
 
 /** Poll this often only while live updates are down; otherwise a slow safety refresh. */
 const FALLBACK_POLL_MS = 4000
@@ -324,7 +326,11 @@ export default function DraftRoomPage() {
           void call('draft_delete_room', { p_draft_id: id }).then((ok) => {
             if (ok) router.push('/dashboard')
           }),
-        copyInvite: () => void copy(inviteText(window.location.origin, `${poolLabel(room.pool)} draft`, room.room_code, room.room_key), 'Invite'),
+        copyInvite: () =>
+          void shareOrCopy(inviteText(window.location.origin, `${poolLabel(room.pool)} draft`, room.room_code, room.room_key)).then((r) => {
+            if (r === 'copied') flash('Invite copied: paste it to your friends')
+            else if (r === 'failed') flash('Could not share. Send the ID and key by hand.', true)
+          }),
         copyTeams: () => void copy(draftSummaryText(room.name, members, picks, playersById), 'Teams'),
         saveTeam: (name, emoji, colour) =>
           void call('draft_set_team_identity', { p_draft_id: id, p_name: name || null, p_emoji: emoji || null, p_color: colour || null }, 'Team saved'),
@@ -379,6 +385,7 @@ export default function DraftRoomPage() {
         resetPoints: () => void call('draft_host_reset_points', { p_draft_id: id }, 'Points reset: only points from now on count').then(() => void loadPoints()),
       }}
     />
+    {me && <RoomChat supabase={supabase} kind="draft" roomId={id} userId={user.id} className="mt-4" />}
     </>
   )
 }
