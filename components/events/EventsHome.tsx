@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import DraftHome from '@/components/draft/DraftHome'
 import CreateAuctionRoom from '@/components/auction/CreateAuctionRoom'
 import JoinAuctionRoom from '@/components/auction/JoinAuctionRoom'
@@ -26,7 +27,8 @@ export default function EventsHome() {
   const [eventId, setEventId] = useState<string | null>(eventFromUrl)
   const [format, setFormat] = useState<EventFormat>(() => eventById(eventFromUrl())?.formats[0] ?? 'draft')
   const [auctionView, setAuctionView] = useState<'menu' | 'create' | 'join'>('menu')
-  const event = eventById(eventId)
+  const found = eventById(eventId)
+  const event = found?.comingSoon ? null : found
 
   function open(id: string | null) {
     const e = eventById(id)
@@ -43,8 +45,9 @@ export default function EventsHome() {
           <button
             key={e.id}
             type="button"
+            disabled={Boolean(e.comingSoon)}
             onClick={() => open(e.id)}
-            className="w-full text-left bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-6 hover:bg-white/15 transition"
+            className="w-full text-left bg-slate-900 border border-white/10 rounded-2xl p-5 sm:p-6 hover:bg-white/15 transition disabled:cursor-default disabled:hover:bg-slate-900"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -63,8 +66,8 @@ export default function EventsHome() {
               </div>
             </div>
             <p className="mt-3 text-sm text-slate-300">{e.blurb}</p>
-            <p className="mt-2 text-xs text-slate-400">
-              {e.players} players · {e.teams} teams
+            <p className={e.comingSoon ? 'mt-2 text-xs font-semibold text-amber-200' : 'mt-2 text-xs text-slate-400'}>
+              {e.comingSoon ?? `${e.players} players · ${e.teams} teams`}
             </p>
           </button>
         ))}
@@ -141,6 +144,9 @@ export default function EventsHome() {
                   <div className="text-xl font-bold">Join auction room</div>
                   <div className="text-sm text-slate-300">Open {event.name} rooms, or enter the ID and key</div>
                 </button>
+                <Link href="/practice" className="block text-center text-sm font-semibold text-amber-200 underline underline-offset-4 hover:text-amber-100">
+                  New to auctions? Practice against computer teams first
+                </Link>
               </div>
             </div>
           )}

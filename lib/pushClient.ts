@@ -84,7 +84,12 @@ export function notifyTurn(draftId: string): void {
   void fetch('/api/push/turn', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftId }), keepalive: true }).catch(() => {})
 }
 
-/** Tell the server about an auction moment (a bid, a sale, the start) so it can notify the people affected. Best effort. */
-export function notifyAuction(roomId: string, event: 'bid' | 'sold' | 'started'): void {
+/** Tell the server about an auction moment (a bid, a sale, the start, a new lot) so it can notify the people affected. Best effort. */
+export function notifyAuction(roomId: string, event: 'bid' | 'sold' | 'started' | 'lot'): void {
   void fetch('/api/push/auction', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId, event }), keepalive: true }).catch(() => {})
+}
+
+/** A chat message you sent @mentioned someone: ask the server to tell them. Best effort. */
+export function notifyMention(messageId: number): void {
+  void fetch('/api/push/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messageId }), keepalive: true }).catch(() => {})
 }

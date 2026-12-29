@@ -5,7 +5,7 @@
 -- Members read their room's messages (live, through realtime); nobody writes the table
 -- directly: chat_send() checks membership, trims the text (1 to 280 characters), signs
 -- it with your team or user name and allows at most 5 messages in 10 seconds.
--- Messages go when their room is deleted.
+-- Messages go when their room is deleted. room_controls.sql replaces chat_send (adds @mentions).
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS public.room_chat (
   id bigserial PRIMARY KEY,

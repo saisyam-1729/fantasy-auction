@@ -292,7 +292,7 @@ export default function HomePage() {
           <Card as="section">
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-400">Events</h2>
             <ul className="space-y-2">
-              {EVENTS.map((e) => (
+              {EVENTS.filter((e) => !e.comingSoon).map((e) => (
                 <li key={e.id}>
                   <Link href={`/events?e=${e.id}`} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 hover:bg-white/5">
                     <span className="font-semibold text-white">{e.name}</span>

@@ -21,6 +21,17 @@ CREATE TABLE IF NOT EXISTS public.auction_point_offsets (
   PRIMARY KEY (room_id, pool_player_id)
 );
 
+-- Points a team keeps from players it traded away (auction_trades.sql): what each departing
+-- player had earned for it up to the trade.
+CREATE TABLE IF NOT EXISTS public.auction_banked (
+  room_id uuid NOT NULL REFERENCES public.rooms(id) ON DELETE CASCADE,
+  room_user_id uuid NOT NULL REFERENCES public.room_users(id) ON DELETE CASCADE,
+  points numeric NOT NULL DEFAULT 0,
+  PRIMARY KEY (room_id, room_user_id)
+);
+ALTER TABLE public.auction_banked ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.auction_banked FROM anon, authenticated;
+
 CREATE TABLE IF NOT EXISTS public.auction_standings_daily (
   room_id uuid NOT NULL REFERENCES public.rooms(id) ON DELETE CASCADE,
   room_user_id uuid NOT NULL REFERENCES public.room_users(id) ON DELETE CASCADE,
@@ -90,7 +101,8 @@ SET search_path = public
 AS $$
   WITH totals AS (
     SELECT ru.id AS room_user_id,
-           COALESCE(SUM(COALESCE(pp.points, 0) - COALESCE(o.points, 0)), 0) AS points
+           COALESCE(SUM(COALESCE(pp.points, 0) - COALESCE(o.points, 0)), 0)
+             + COALESCE((SELECT b.points FROM public.auction_banked b WHERE b.room_id = p_room_id AND b.room_user_id = ru.id), 0) AS points
     FROM public.room_users ru
     LEFT JOIN public.user_squads us ON us.room_user_id = ru.id
     LEFT JOIN LATERAL (SELECT public._auction_pool_player(us.player_id) AS pid) m ON true

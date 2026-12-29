@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { pushConfigured, sendOnce, serviceClient } from '@/lib/push'
-import { auctionLiveMessage, outbidMessage, wonMessage } from '@/lib/pushMessages'
+import { auctionLiveMessage, outbidMessage, wishlistLotMessage, wonMessage } from '@/lib/pushMessages'
 import { eventForInventory } from '@/lib/events'
 import { formatMoney } from '@/lib/money'
 
@@ -14,6 +14,7 @@ type Member = { id: string; user_id: string; display_name: string | null; userna
  *   bid      the caller just took the lead: tell whoever they outbid
  *   sold     a lot was sold: tell the buyer
  *   started  the auction went live: tell the other members
+ *   lot      a new lot is up: tell members who starred that player (auction_wishlist)
  * The caller must be a member of the room. Everything is worked out from the database, not
  * from what the caller says, and each message is sent at most once.
  */
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'bad request' }, { status: 400 })
   }
-  if (!/^[0-9a-f-]{36}$/i.test(roomId) || !['bid', 'sold', 'started'].includes(event)) return NextResponse.json({ error: 'bad request' }, { status: 400 })
+  if (!/^[0-9a-f-]{36}$/i.test(roomId) || !['bid', 'sold', 'started', 'lot'].includes(event)) return NextResponse.json({ error: 'bad request' }, { status: 400 })
 
   const user = await createClient()
   const { data: auth } = await user.auth.getUser()
@@ -94,6 +95,24 @@ export async function POST(request: NextRequest) {
       `won:${roomId}:${lot.id}`,
       wonMessage({ roomId, roomName, playerName: await playerName(String(lot.id)), amount: formatMoney(Number(lot.sold_price ?? bid.amount)) })
     )
+    return NextResponse.json({ sent })
+  }
+
+  if (event === 'lot') {
+    const { data: state } = await db.from('live_auction_state').select('current_player_id, is_active').eq('room_id', roomId).maybeSingle()
+    if (!state?.is_active || !state.current_player_id) return NextResponse.json({ sent: 0, reason: 'no live lot' })
+    const lotId = String(state.current_player_id)
+    const { data: fans } = await db.from('auction_wishlist').select('user_id').eq('room_id', roomId).eq('room_player_id', lotId)
+    if (!fans?.length) return NextResponse.json({ sent: 0 })
+    const { data: lot } = await db.from('room_players').select('player_inventory!inner(player_name, base_price)').eq('id', lotId).maybeSingle()
+    const raw = (lot as { player_inventory?: { player_name?: string; base_price?: number } | { player_name?: string; base_price?: number }[] } | null)?.player_inventory
+    const inv = Array.isArray(raw) ? raw[0] : raw
+    const memberIds = new Set(people.map((m) => m.user_id))
+    let sent = 0
+    for (const f of fans as { user_id: string }[]) {
+      if (!memberIds.has(f.user_id)) continue
+      sent += await sendOnce(db, f.user_id, 'auction', `wish:${roomId}:${lotId}`, wishlistLotMessage({ roomId, roomName, playerName: inv?.player_name ?? 'A player', base: formatMoney(Number(inv?.base_price ?? 0)) }))
+    }
     return NextResponse.json({ sent })
   }
 

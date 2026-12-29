@@ -91,12 +91,35 @@ export function wonMessage(args: { roomId: string; roomName: string; playerName:
   }
 }
 
+/** A player the member starred (auction wishlist) is now up for bidding. */
+export function wishlistLotMessage(args: { roomId: string; roomName: string; playerName: string; base: string }): PushPayload {
+  return {
+    title: `★ ${args.playerName} is up now`,
+    body: `A player on your list is on the block in ${args.roomName}, from ${args.base}. Tap to bid.`,
+    url: `/room/${args.roomId}`,
+    tag: `wish-${args.roomId}`,
+    quietOnPage: true,
+  }
+}
+
 export function auctionLiveMessage(args: { roomId: string; roomName: string; event: string }): PushPayload {
   return {
     title: 'The auction is live',
     body: `${args.event} auction ${args.roomName} has started. Join in.`,
     url: `/room/${args.roomId}`,
     tag: `live-${args.roomId}`,
+    quietOnPage: true,
+  }
+}
+
+/** Someone @mentioned you in a room's chat. */
+export function mentionMessage(args: { url: string; roomName: string; from: string; body: string; messageId: number }): PushPayload {
+  const text = args.body.length > 120 ? args.body.slice(0, 119) + '…' : args.body
+  return {
+    title: `${args.from} mentioned you in ${args.roomName}`,
+    body: text,
+    url: args.url,
+    tag: `chat-${args.messageId}`,
     quietOnPage: true,
   }
 }

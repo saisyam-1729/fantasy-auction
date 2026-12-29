@@ -2,11 +2,13 @@
 
 import { useSyncExternalStore } from 'react'
 import { LeaderboardBoard } from '@/components/leaderboard/LeaderboardView'
+import SeasonTrophies from '@/components/leaderboard/SeasonTrophies'
+import { seasonTrophies } from '@/lib/seasonTrophies'
 import type { Leaderboard, LeaderboardRow } from '@/lib/fantasyPoints'
 import fixture from '../draft-preview/fixture.json'
 
 /** Sample leaderboard built from the draft preview's teams with made-up points. */
-export default function LeaderboardPreview({ zero }: { zero: boolean }) {
+export default function LeaderboardPreview({ zero, season = false }: { zero: boolean; season?: boolean }) {
   // browser only, like the real page (dates are formatted in the viewer's locale)
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -39,5 +41,12 @@ export default function LeaderboardPreview({ zero }: { zero: boolean }) {
   rows.sort((a, b) => a.rank - b.rank)
   const board: Leaderboard = { synced_at: '2026-11-23T20:35:00Z', latest_day: '2026-11-24', previous_day: zero ? null : '2026-11-23', rows }
   const sync = { ran_at: '2026-11-21T20:35:00Z', source_rows: 30, matched: 29, unmatched: [{ name: 'Mystery Man' }] }
-  return mounted ? <LeaderboardBoard board={board} currentUserId="u4" sync={sync} now={Date.parse('2026-11-23T10:00:00Z')} /> : null
+  const trophies = season ? seasonTrophies(board, (r) => r.username, 'u4') : null
+  if (!mounted) return null
+  return (
+    <>
+      {trophies && <SeasonTrophies trophies={trophies} event="ILT20 2026" room="Friday Night Draft" />}
+      <LeaderboardBoard board={board} currentUserId="u4" sync={sync} now={Date.parse('2026-11-23T10:00:00Z')} />
+    </>
+  )
 }

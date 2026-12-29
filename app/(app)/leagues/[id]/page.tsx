@@ -7,6 +7,7 @@ import { useSession } from '@/components/shell/AppShell'
 import { Badge, Button, Card, PageHeader, cx, Skeleton } from '@/components/ui'
 import { poolLabel, eventForInventory } from '@/lib/events'
 import { formatPoints } from '@/lib/fantasyPoints'
+import HeadToHead from '@/components/leagues/HeadToHead'
 import { shareOrCopy } from '@/lib/share'
 import { champions, leagueInviteText, scoringText, type LeagueStandings } from '@/lib/leagues'
 
@@ -194,6 +195,8 @@ export default function LeaguePage() {
           </Button>
         </Card>
       </div>
+
+      <HeadToHead supabase={supabase} leagueId={id} userId={user.id} reloadKey={data.rooms.length} />
 
       <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-slate-400">Rooms</h2>
       {data.rooms.length === 0 ? (

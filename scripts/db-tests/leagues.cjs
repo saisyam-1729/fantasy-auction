@@ -20,7 +20,7 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
   }
   try {
     await q('begin')
-    for (const f of ['draft.sql', 'fantasy_points.sql', 'draft_extras.sql', 'draft_teams.sql', 'draft_waivers.sql', 'squad_rules.sql', 'auction_fantasy.sql', 'leagues.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
+    for (const f of ['draft.sql', 'fantasy_points.sql', 'draft_extras.sql', 'draft_teams.sql', 'draft_waivers.sql', 'squad_rules.sql', 'auction_fantasy.sql', 'leagues.sql', 'league_h2h.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
 
     const pool = 'TESTLG_' + u().slice(0, 6)
     const P = []
@@ -63,6 +63,19 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
     r = await call(U[0], 'select public.league_attach_room($1,$2,$3)', [L.id, 'cricket', D1.id]); rec('only drafts and auctions can be added', /Unknown kind/.test(r.err || ''), r.err)
     rec('the table starts at zero', ((await call(U[0], 'select public.league_standings($1)', [L.id])).v.table).every((x) => x.league_points === 0 && x.events === 0))
     r = await call(U[1], 'select public.league_attach_room($1,$2,$3)', [L.id, 'draft', D1.id]); rec('a member who is in the draft can add it', !r.err, r.err)
+
+    // ---- head to head: weekly gains per member from the nightly standings
+    await q('delete from draft_standings_daily where draft_id=$1', [D1.id])
+    const snap = (day, member, pts) => q('insert into draft_standings_daily(draft_id, member_id, day, points, rank) values($1,$2,$3::date,$4,1)', [D1.id, member, day, pts])
+    await snap('2026-12-08', D1.order[0].id, 10); await snap('2026-12-10', D1.order[0].id, 40); await snap('2026-12-15', D1.order[0].id, 45)
+    await snap('2026-12-08', D1.order[1].id, 20); await snap('2026-12-15', D1.order[1].id, 21)
+    const wk = (await call(U[1], 'select public.league_weekly_points($1)', [L.id])).v
+    const pt = (week, uid) => Number((wk.weeks.find((w) => w.week === week && w.user_id === uid) || {}).points ?? NaN)
+    rec('weekly points add up a member\'s gains within each Monday-Sunday week',
+      pt('2026-12-07', D1.order[0].user_id) === 40 && pt('2026-12-14', D1.order[0].user_id) === 5 && pt('2026-12-07', D1.order[1].user_id) === 20 && pt('2026-12-14', D1.order[1].user_id) === 1,
+      JSON.stringify(wk.weeks))
+    rec('weekly points list the members and the latest update', wk.members.length === 4 && wk.latest_day === '2026-12-15')
+    r = await call(U[3], 'select public.league_weekly_points($1)', [L.id]); rec('an outsider cannot read the weekly points', /not in this league/.test(r.err || ''), r.err)
     await call(U[1], 'select public.league_attach_room($1,$2,$3)', [L.id, 'draft', D1.id])
     rec('adding twice does nothing more', (await q('select count(*)::int n from league_rooms where league_id=$1', [L.id])).rows[0].n === 1)
 

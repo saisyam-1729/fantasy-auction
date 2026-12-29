@@ -12,15 +12,20 @@ export default function HostManager({
   ownerUserId,
   onToggleCohost,
   onTransfer,
+  onRemove,
+  myUserId,
 }: {
   users: RoomUser[]
   ownerUserId: string | null
   onToggleCohost: (user: RoomUser, on: boolean) => void
   onTransfer: (user: RoomUser) => void
+  /** given while members can still be removed (before the auction runs) */
+  onRemove?: (user: RoomUser) => void
+  myUserId?: string
 }) {
   return (
     <details className="rounded-xl border border-slate-600 bg-slate-900/50 px-3 py-2">
-      <summary className="cursor-pointer text-xs font-semibold text-slate-200">Hosts and co-hosts</summary>
+      <summary className="cursor-pointer text-xs font-semibold text-slate-200">Members and hosts</summary>
       <p className="mt-2 text-[11px] text-slate-400">
         Co-hosts can pause, close, hammer and undo, so the auction can go on if the host drops out. Appoint at least
         one before you start.
@@ -58,6 +63,15 @@ export default function HostManager({
                   >
                     Make host
                   </button>
+                  {onRemove && u.user_id !== myUserId && (
+                    <button
+                      type="button"
+                      onClick={() => onRemove(u)}
+                      className="rounded-lg border border-red-500/50 bg-red-950/40 px-2.5 py-1 text-red-200 hover:bg-red-900/50"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </>
               )}
             </li>

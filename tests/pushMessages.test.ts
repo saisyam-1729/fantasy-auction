@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { auctionLiveMessage, outbidMessage, recapMessage, tradeMessage, turnMessage, waiverMessage, wonMessage } from '@/lib/pushMessages'
+import { auctionLiveMessage, outbidMessage, recapMessage, tradeMessage, turnMessage, waiverMessage, mentionMessage, wishlistLotMessage, wonMessage } from '@/lib/pushMessages'
 
 describe('turnMessage', () => {
   it('tells you it is your pick and opens the draft', () => {
@@ -88,5 +88,24 @@ describe('auction messages', () => {
   it('won and live open the room too', () => {
     expect(wonMessage({ roomId: 'r1', roomName: 'Fri', playerName: 'Phil Salt', amount: '₹2.00 Cr' }).body).toBe('Phil Salt is yours for ₹2.00 Cr in Fri.')
     expect(auctionLiveMessage({ roomId: 'r1', roomName: 'Fri', event: 'ILT20 2026' }).url).toBe('/room/r1')
+  })
+
+  it('tells a member a starred player is up', () => {
+    const m = wishlistLotMessage({ roomId: 'r1', roomName: 'Fri', playerName: 'Phil Salt', base: '₹2.00 Cr' })
+    expect(m.title).toBe('★ Phil Salt is up now')
+    expect(m.body).toBe('A player on your list is on the block in Fri, from ₹2.00 Cr. Tap to bid.')
+    expect(m.url).toBe('/room/r1')
+    expect(m.quietOnPage).toBe(true)
+  })
+})
+
+describe('mentionMessage', () => {
+  it('names who mentioned you and where, shortens long text and opens the room', () => {
+    const m = mentionMessage({ url: '/room/r1', roomName: 'Friday Auction', from: 'Dev', body: 'x'.repeat(200), messageId: 7 })
+    expect(m.title).toBe('Dev mentioned you in Friday Auction')
+    expect(m.body.length).toBe(120)
+    expect(m.body.endsWith('…')).toBe(true)
+    expect(m.url).toBe('/room/r1')
+    expect(m.tag).toBe('chat-7')
   })
 })

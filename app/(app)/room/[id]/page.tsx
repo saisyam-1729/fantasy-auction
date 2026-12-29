@@ -18,7 +18,7 @@ import { parsePlayerForm } from '@/lib/playerForm'
 import { bidButtonLabel, bidButtonState } from '@/lib/bidButton'
 import { autoBidAction, autoBidLimits, type AutoBid } from '@/lib/autoBid'
 import AutoBidControl from '@/components/room/AutoBidControl'
-import RoomChat from '@/components/room/RoomChat'
+import RoomChat, { chatHandles } from '@/components/room/RoomChat'
 import { inviteText } from '@/lib/invite'
 import { shareOrCopy } from '@/lib/share'
 import { DEFAULT_MIN_SQUAD, DEFAULT_MAX_SQUAD, purseLock } from '@/lib/purse'
@@ -313,13 +313,26 @@ export default function RoomPage() {
       .eq('room_id', targetRoomId)
       .maybeSingle()
 
-    if (data) {
+    if (data) await applyAuctionState(data as AuctionState)
+  }
+
+  /**
+   * Show a live-state row: from a fetch, or straight from the realtime update (no extra round
+   * trip per bid). A fetch that started before a newer bid arrived is older than what is on
+   * screen: it is ignored rather than winding the price back.
+   */
+  async function applyAuctionState(data: AuctionState) {
+    {
       setAuctionState(prev => {
+        if (
+          prev && prev.current_player_id === data.current_player_id &&
+          prev.last_bid_time && data.last_bid_time && Date.parse(data.last_bid_time) < Date.parse(prev.last_bid_time)
+        ) return prev
         // When lot changes, clear history so it refills fresh
         if (prev?.current_player_id !== data.current_player_id) setBidHistory([])
         return data
       })
-      
+
       if (data.current_player_id && data.current_player_id === loadedLotRef.current) {
         // same lot as last time: nothing more to load
       } else if (data.current_player_id) {
@@ -505,6 +518,7 @@ export default function RoomPage() {
       return false
     }
     notifyAuction(roomId, 'started')
+    notifyAuction(roomId, 'lot')
     return true
   }
 
@@ -708,6 +722,26 @@ export default function RoomPage() {
     await Promise.all([fetchRoomUsers(roomId), fetchSquadSizes(roomId)])
   }
 
+  async function hostRemoveMember(user: RoomUser) {
+    if (!roomId || (!currentUser?.is_admin && !canUseHostControls)) return
+    if (
+      !(await confirm({
+        title: `Remove ${user.display_name}?`,
+        body: 'They leave the room. They can join again with the room code and key.',
+        confirmLabel: 'Remove',
+        danger: true,
+      }))
+    )
+      return
+    const { error } = await supabase.rpc('admin_remove_member', { p_room_id: roomId, p_room_user_id: user.id })
+    if (error) {
+      toast(error.message, 'error')
+      return
+    }
+    toast(`${user.display_name} was removed`, 'success')
+    await fetchRoomUsers(roomId)
+  }
+
   async function hostDeleteRoom() {
     if (!roomId || (!currentUser?.is_admin && !canUseHostControls)) return
     if (
@@ -756,6 +790,7 @@ export default function RoomPage() {
       return
     }
     if (action === 'sold') notifyAuction(roomId, 'sold')
+    notifyAuction(roomId, 'lot')
     await Promise.all([fetchAuctionState(roomId), fetchRoomUsers(roomId), fetchAllPlayers(roomId)])
   }
 
@@ -913,6 +948,10 @@ export default function RoomPage() {
   fetchAllPlayersRef.current = fetchAllPlayers
   const fetchBidHistoryRef = useRef(fetchBidHistory)
   fetchBidHistoryRef.current = fetchBidHistory
+  const applyAuctionStateRef = useRef(applyAuctionState)
+  applyAuctionStateRef.current = applyAuctionState
+  // during a bidding war the history refreshes once things settle for a moment, not on every bid
+  const historyTimerRef = useRef<number | undefined>(undefined)
   const fetchSquadSizesRef = useRef(fetchSquadSizes)
   fetchSquadSizesRef.current = fetchSquadSizes
 
@@ -943,7 +982,9 @@ export default function RoomPage() {
   const connection = useRoomSync(supabase, roomId, Boolean(roomId) && !loading, {
     onAuctionState: (row) => {
       if (!roomId) return
-      void fetchAuctionStateRef.current(roomId)
+      // the update carries the whole row: use it (a partial one means fetch)
+      if (row && 'room_id' in row && 'current_bid' in row) void applyAuctionStateRef.current(row as unknown as AuctionState)
+      else void fetchAuctionStateRef.current(roomId)
       // The player list only changes when the lot moves on (sale, pass, start, end, undo),
       // not on every bid or pause, so skip the heavy refetch otherwise.
       const lotKey = `${row?.is_active}:${row?.current_player_id}`
@@ -952,7 +993,11 @@ export default function RoomPage() {
         void fetchAllPlayersRef.current(roomId)
       }
       // Bid history is per lot and small, refresh on every bid
-      if (row?.current_player_id) void fetchBidHistoryRef.current(row.current_player_id)
+      const lot = row?.current_player_id
+      if (lot) {
+        window.clearTimeout(historyTimerRef.current)
+        historyTimerRef.current = window.setTimeout(() => void fetchBidHistoryRef.current(lot), 350)
+      }
     },
     onRoomUsers: () => roomId && void fetchRoomUsersRef.current(roomId),
     onRoom: () => roomId && void fetchSquadSizesRef.current(roomId),
@@ -1061,6 +1106,7 @@ export default function RoomPage() {
     finalize: async () => {
       if (!roomId) return
       const { data } = await supabase.rpc('auction_finalize_expired', { p_room_id: roomId })
+      if (data) notifyAuction(roomId, 'lot')
       if (data === 'sold') {
         notifyAuction(roomId, 'sold')
         await Promise.all([fetchAuctionState(roomId), fetchRoomUsers(roomId), fetchAllPlayers(roomId)])
@@ -1396,6 +1442,8 @@ export default function RoomPage() {
                   ownerUserId={ownerUserId}
                   onToggleCohost={(u, on) => void hostSetCohost(u, on)}
                   onTransfer={(u) => void hostTransfer(u)}
+                  onRemove={auctionState?.is_active ? undefined : (u) => void hostRemoveMember(u)}
+                  myUserId={currentUser?.user_id}
                 />
               </div>
             )}
@@ -1945,6 +1993,8 @@ export default function RoomPage() {
             kind="auction"
             roomId={roomId}
             userId={currentUser.user_id}
+            isHost={Boolean(currentUser.is_admin || canUseHostControls)}
+            handles={chatHandles(allUsers, currentUser.user_id)}
             visible={activeTab === 'chat'}
             onUnread={setChatUnread}
             className={activeTab === 'chat' ? '' : 'hidden'}

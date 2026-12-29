@@ -43,6 +43,7 @@ export type DraftActions = {
   start: () => void
   resetOrder: () => void
   removeMember: (member: DraftMember) => void
+  transferHost?: (member: DraftMember) => void
   pick: (player: DraftPoolPlayer) => void
   undo: () => void
   deleteDraft: () => void
@@ -398,6 +399,11 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
                     {m.user_id === userId && <span className="text-slate-400"> (you)</span>}
                   </span>
                   {m.user_id === room.owner_id && <span className="text-[10px] font-bold uppercase text-yellow-300">Host</span>}
+                  {m.user_id !== room.owner_id && isHost && actions.transferHost && (
+                    <button type="button" disabled={busy} onClick={() => actions.transferHost?.(m)} className="text-xs text-amber-200 hover:text-amber-100">
+                      Make host
+                    </button>
+                  )}
                   {m.user_id !== room.owner_id && (isHost || m.user_id === userId) && (
                     <button type="button" disabled={busy} onClick={() => actions.removeMember(m)} className="text-xs text-red-300 hover:text-red-200">
                       {m.user_id === userId ? 'Leave' : 'Remove'}

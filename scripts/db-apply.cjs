@@ -50,8 +50,11 @@ const ORDER = [
   'points_health.sql',
   'points_espn.sql',
   'ipl_points.sql',
+  'league_h2h.sql',
+  'auction_trades.sql',
   'auction_wishlist.sql',
   'room_chat.sql',
+  'room_controls.sql',
   'security_fixes.sql',
   'realtime_tables.sql',
 ]

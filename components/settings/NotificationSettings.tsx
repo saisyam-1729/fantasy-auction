@@ -18,8 +18,8 @@ import {
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
 
 const KINDS: { key: keyof PushPrefs; label: string; hint: string }[] = [
-  { key: 'turn', label: 'It’s my pick', hint: 'When you’re on the clock in a draft' },
-  { key: 'auction', label: 'Auction alerts', hint: 'When you’re outbid, win a lot, or an auction goes live' },
+  { key: 'turn', label: 'It’s my pick', hint: 'When you’re on the clock in a draft, or someone @mentions you in draft chat' },
+  { key: 'auction', label: 'Auction alerts', hint: 'When you’re outbid, win a lot, a player on your list comes up, an auction goes live, or someone @mentions you' },
   { key: 'recap', label: 'Daily recap', hint: 'Your rank and points after each nightly update' },
   { key: 'waivers', label: 'Waivers and trades', hint: 'Waiver results and trade offers' },
 ]

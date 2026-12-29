@@ -25,7 +25,7 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
   }
   try {
     await q('begin')
-    for (const f of ['draft.sql', 'draft_extras.sql', 'draft_teams.sql', 'squad_rules.sql', 'room_chat.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
+    for (const f of ['draft.sql', 'draft_extras.sql', 'draft_teams.sql', 'squad_rules.sql', 'room_chat.sql', 'cohost.sql', 'room_controls.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
     const U = [u(), u(), u()]
     for (const id of U) await q(`insert into auth.users(id,aud,role,email,raw_user_meta_data) values($1,'authenticated','authenticated',$2,$3)`, [id, 'ch-' + id.slice(0, 8) + '@example.invalid', JSON.stringify({ username: 'ch' + id.slice(0, 4) })])
 
@@ -68,6 +68,36 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
     rec('outsiders cannot read auction chat', rows.length === 0)
     r = await call(U[2], `select public.chat_send('auction',$1,'hi')`, [room])
     rec('outsiders cannot send to an auction room', /not in this room/.test(r.err || ''), r.err)
+
+    // ---- mentions, reactions, removing messages
+    await q(`update room_users set team_name='Royal Strikers' where room_id=$1 and user_id=$2`, [room, U[1]])
+    await q(`delete from room_chat where auction_room_id=$1`, [room])
+    r = await call(U[0], `select public.chat_send('auction',$1,'@MEMBO and @royalstrikers and @hosty and @nobody')`, [room]); const M = r.v
+    let row = (await q('select mentions from room_chat where id=$1', [M])).rows[0]
+    rec('@username and @teamname reach a member once; yourself and strangers are skipped', row.mentions.length === 1 && row.mentions[0] === U[1], JSON.stringify(row))
+    r = await call(U[1], `select public.chat_react($1,'🔥')`, [M]); await call(U[0], `select public.chat_react($1,'🔥')`, [M])
+    rec('reactions collect who reacted', JSON.stringify(Object.keys(r.v)) === '["🔥"]' && (await q('select reactions from room_chat where id=$1', [M])).rows[0].reactions['🔥'].length === 2)
+    r = await call(U[1], `select public.chat_react($1,'🔥')`, [M])
+    rec('reacting again takes it back', r.v['🔥'].length === 1 && r.v['🔥'][0] === U[0], JSON.stringify(r.v))
+    await call(U[0], `select public.chat_react($1,'🔥')`, [M])
+    rec('the last reaction removes the emoji', JSON.stringify((await q('select reactions from room_chat where id=$1', [M])).rows[0].reactions) === '{}')
+    r = await call(U[1], `select public.chat_react($1,'💩')`, [M]); rec('only the offered emoji are allowed', /not available/.test(r.err || ''), r.err)
+    r = await call(U[2], `select public.chat_react($1,'👍')`, [M]); rec('outsiders cannot react', /No such message/.test(r.err || ''), r.err)
+    r = await call(U[1], 'select public.chat_send($1,$2,$3)', ['auction', room, 'my own words']); const M2 = r.v
+    r = await call(U[1], 'select public.chat_delete($1)', [M]); rec('a member cannot remove someone else’s message', /author or a host/.test(r.err || ''), r.err)
+    r = await call(U[1], 'select public.chat_delete($1)', [M2]); rec('the author removes their own message', !r.err, r.err)
+    r = await call(U[0], 'select public.chat_delete($1)', [M]); rec('a host removes any message', !r.err, r.err)
+    rows = await read(U[1], 'auction_room_id=$1', [room])
+    rec('removed messages keep no text', rows.length === 2 && rows.every((x) => x.body === ''), JSON.stringify(rows))
+
+    // ---- host controls: removing a member, handing over a draft
+    r = await call(U[1], 'select public.admin_remove_member($1,(select id from room_users where room_id=$1 and user_id=$2))', [room, U[0]])
+    rec('a member cannot remove anyone', /Only a host/.test(r.err || ''), r.err)
+    r = await call(U[0], 'select public.admin_remove_member($1,(select id from room_users where room_id=$1 and user_id=$2))', [room, U[1]])
+    rec('the host removes a member before the auction', !r.err && (await q('select count(*)::int n from room_users where room_id=$1', [room])).rows[0].n === 1, r.err)
+    r = await call(U[0], 'select public.draft_transfer_host($1,(select id from draft_members where draft_id=$1 and user_id=$2))', [d.id, U[1]])
+    const dr = (await q('select owner_id, (select bool_and(is_host) from draft_members where draft_id=$1) both from draft_rooms where id=$1', [d.id])).rows[0]
+    rec('a draft host hands the draft over and stays a host', !r.err && dr.owner_id === U[1] && dr.both, r.err)
   } catch (e) {
     console.log('HARNESS ERROR', e.message); results.push(false)
   } finally {

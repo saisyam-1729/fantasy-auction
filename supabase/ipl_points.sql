@@ -32,3 +32,6 @@ WHERE pi.inventory_type = 'IPL'
 INSERT INTO public.fantasy_sources (pool, url, label, espn_league, espn_from)
 VALUES ('IPL', 'https://www.espn.in/cricket/series/_/id/8048/indian-premier-league', 'ESPN scorecards', '8048', TIMESTAMPTZ '2027-03-01 00:00:00+00')
 ON CONFLICT (pool) DO NOTHING;
+-- once the 2027 squads are loaded (scripts/import-ipl-squads.cjs moves this row to IPL_2027),
+-- a re-run must not bring the old row back
+DELETE FROM public.fantasy_sources WHERE pool = 'IPL' AND EXISTS (SELECT 1 FROM public.fantasy_sources WHERE pool LIKE 'IPL\_2%');

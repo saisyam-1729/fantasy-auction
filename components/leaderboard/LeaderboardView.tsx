@@ -8,6 +8,9 @@ import { captainTag, teamLabel, type CaptainChoice, type DraftMember } from '@/l
 import MatchDayCard from '@/components/matchday/MatchDayCard'
 import DayByDay, { type DailyGains } from '@/components/matchday/DayByDay'
 import WeeklyAwards from '@/components/leaderboard/WeeklyAwards'
+import SeasonTrophies from '@/components/leaderboard/SeasonTrophies'
+import { seasonTrophies } from '@/lib/seasonTrophies'
+import { eventForInventory, eventForPool } from '@/lib/events'
 import type { Fixture } from '@/lib/fixtures'
 
 export type TeamIdentity = Pick<DraftMember, 'username' | 'team_name' | 'team_emoji' | 'team_color'>
@@ -250,12 +253,15 @@ export default function LeaderboardView({
   currentUserId,
   pool,
   kind = 'draft',
+  roomName,
 }: {
   /** the draft's id, or the auction room's id when kind is 'auction' */
   draftId: string
   currentUserId: string | null
   pool?: string
   kind?: 'draft' | 'auction'
+  /** for the season trophy card */
+  roomName?: string
 }) {
   const [supabase] = useState(() => createClient())
   const [board, setBoard] = useState<Leaderboard | null>(null)
@@ -357,8 +363,12 @@ export default function LeaderboardView({
     const t = teams.get(row.member_id)
     return t ? teamLabel(t) : row.username
   }
+  const event = eventForPool(pool) ?? eventForInventory(pool)
+  const seasonOver = Boolean(event?.seasonEnded && board.latest_day && board.latest_day >= event.seasonEnded)
+  const trophies = seasonOver ? seasonTrophies(board, labelOf, currentUserId) : null
   return (
     <>
+      {trophies && event && <SeasonTrophies trophies={trophies} event={event.name} room={roomName ?? event.name} />}
       <LeaderboardBoard board={board} currentUserId={currentUserId} sync={sync} now={now} teams={teams} captains={captains} bonus={bonus} banked={banked} />
       {daily && (
         <WeeklyAwards

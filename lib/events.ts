@@ -5,7 +5,12 @@
  *   - auction: an auction room on player_inventory.inventory_type = `inventoryType`
  */
 
+import ipl from './iplSquads.generated.json'
+
 export type EventFormat = 'auction' | 'draft'
+
+/** The new IPL season's squads are in (scripts/import-ipl-squads.cjs writes iplSquads.generated.json). */
+const IPL_NEXT_LOADED = ipl.players > 0
 
 export type CricketEvent = {
   id: string
@@ -21,20 +26,40 @@ export type CricketEvent = {
   teams: number
   /** True when the nightly points update scores this event's players (a fantasy_sources row exists). */
   fantasyPoints?: boolean
+  /** Listed but not open yet, with this note (e.g. squads not announced). */
+  comingSoon?: string
+  /** Date of the final (YYYY-MM-DD): from the update after it, room leaderboards show season trophies. */
+  seasonEnded?: string
 }
 
 export const EVENTS: CricketEvent[] = [
   {
+    id: `ipl-${ipl.season}`,
+    name: `IPL ${ipl.season}`,
+    fullName: `Indian Premier League ${ipl.season}`,
+    blurb: 'The new season’s squads after the IPL auction. Auction or draft them; points from every match, nightly.',
+    formats: ['auction', 'draft'],
+    pool: `IPL_${ipl.season}`,
+    inventoryType: `IPL_${ipl.season}`,
+    players: ipl.players,
+    teams: ipl.teams || 10,
+    fantasyPoints: true,
+    comingSoon: IPL_NEXT_LOADED ? undefined : 'Squads arrive after the IPL auction',
+  },
+  {
     id: 'ipl-2026',
     name: 'IPL 2026',
     fullName: 'Indian Premier League 2026',
-    blurb: 'The classic live auction: ten franchises’ players, ₹ base prices, purse and bid steps. Or draft them. Points start with the 2027 season (from March).',
+    blurb: IPL_NEXT_LOADED
+      ? 'Last season’s squads: the classic live auction with ₹ base prices, purse and bid steps, or a draft.'
+      : 'The classic live auction: ten franchises’ players, ₹ base prices, purse and bid steps. Or draft them. Points start with the 2027 season (from March).',
     formats: ['auction', 'draft'],
     pool: 'IPL',
     inventoryType: 'IPL',
     players: 250,
     teams: 10,
-    fantasyPoints: true,
+    // the season's points move to the new list once its squads are loaded
+    fantasyPoints: !IPL_NEXT_LOADED,
   },
   {
     id: 'ilt20-2026',
@@ -47,6 +72,7 @@ export const EVENTS: CricketEvent[] = [
     players: 142,
     teams: 6,
     fantasyPoints: true,
+    seasonEnded: '2026-12-20',
   },
   {
     id: 'smat-2026',

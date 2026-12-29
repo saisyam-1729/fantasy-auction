@@ -30,7 +30,7 @@ import { useSecondsLeft } from '@/hooks/useSecondsLeft'
 import { useTurnSound } from '@/hooks/useTurnSound'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { notifyTrade, notifyTurn } from '@/lib/pushClient'
-import RoomChat from '@/components/room/RoomChat'
+import RoomChat, { chatHandles } from '@/components/room/RoomChat'
 
 /** Poll this often only while live updates are down; otherwise a slow safety refresh. */
 const FALLBACK_POLL_MS = 4000
@@ -311,6 +311,7 @@ export default function DraftRoomPage() {
             if (ok) notifyTurn(id)
           }),
         resetOrder: () => void call('draft_reset_order', { p_draft_id: id }, 'Order cleared'),
+        transferHost: (m) => void call('draft_transfer_host', { p_draft_id: id, p_member_id: m.id }, `${teamLabel(m)} is now the host`),
         removeMember: (m) =>
           void call('draft_remove_member', { p_draft_id: id, p_member_id: m.id }).then((ok) => {
             if (ok && m.user_id === user.id) router.push('/dashboard')
@@ -385,7 +386,7 @@ export default function DraftRoomPage() {
         resetPoints: () => void call('draft_host_reset_points', { p_draft_id: id }, 'Points reset: only points from now on count').then(() => void loadPoints()),
       }}
     />
-    {me && <RoomChat supabase={supabase} kind="draft" roomId={id} userId={user.id} className="mt-4" />}
+    {me && <RoomChat supabase={supabase} kind="draft" roomId={id} userId={user.id} isHost={Boolean(me.is_host)} handles={chatHandles(members, user.id)} className="mt-4" />}
     </>
   )
 }

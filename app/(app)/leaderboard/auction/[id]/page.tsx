@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useSession } from '@/components/shell/AppShell'
 import LeaderboardView from '@/components/leaderboard/LeaderboardView'
+import AuctionTrades from '@/components/leaderboard/AuctionTrades'
 import { PageHeader } from '@/components/ui'
 import { eventForInventory } from '@/lib/events'
 
@@ -49,7 +50,8 @@ export default function AuctionLeaderboardPage() {
           </Link>
         }
       />
-      <LeaderboardView kind="auction" draftId={id} currentUserId={user.id} pool={room?.player_inventory_type} />
+      <LeaderboardView kind="auction" draftId={id} currentUserId={user.id} pool={room?.player_inventory_type} roomName={room?.room_name} />
+      <AuctionTrades supabase={supabase} roomId={id} userId={user.id} />
     </div>
   )
 }
