@@ -129,3 +129,55 @@ test('Home comes back instantly from another tab, and pull-to-refresh reloads it
   await expect(page.getByText(/Refreshing/)).toHaveCount(0, { timeout: 15_000 })
   await ctx.close()
 })
+
+/** The festive look is on through 5 January and switches itself off at midnight, even on an open page. */
+test('festive look ends by itself after 5 January', async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 0, 5, 23, 59, 0) })
+  await page.goto('/auth')
+  await expect(page.locator('html')).toHaveAttribute('data-season', 'xmas')
+  await page.clock.runFor(2 * 60_000)
+  await expect(page.locator('html')).not.toHaveAttribute('data-season', 'xmas')
+  await page.reload()
+  await expect(page.getByPlaceholder('you@example.com')).toBeVisible()
+  await expect(page.locator('html')).not.toHaveAttribute('data-season', 'xmas')
+})
+
+test('the alerts bell lists recent alerts and marks them read', async ({ page }) => {
+  const { withDb } = await import('./users')
+  await withDb((c) =>
+    c.query(
+      `insert into public.inbox(user_id, kind, key, title, body, url) select id, 'auction', 'e2e:outbid', 'You were outbid on E2E Player', 'Someone went higher', '/leagues' from auth.users where email = $1 on conflict do nothing`,
+      [USERS[0].email]
+    )
+  )
+  await login(page, USERS[0])
+  const bell = page.getByRole('button', { name: /^Alerts, 1 unread$/ })
+  await expect(bell).toBeVisible({ timeout: 20_000 })
+  await bell.click()
+  const panel = page.getByRole('dialog', { name: 'Alerts' })
+  await expect(panel.getByText('You were outbid on E2E Player')).toBeVisible()
+  await panel.getByRole('button', { name: 'Mark all read' }).click()
+  await expect(page.getByRole('button', { name: 'Alerts', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Alerts', exact: true })).toBeVisible({ timeout: 20_000 })
+})
+
+test('the owner dashboard is for owners only', async ({ page }) => {
+  const { withDb } = await import('./users')
+  await login(page, USERS[1])
+  await page.goto('/admin')
+  await expect(page.getByText('Owners only')).toBeVisible({ timeout: 20_000 })
+  await withDb((c) => c.query('insert into public.app_admins(user_id) select id from auth.users where email = $1 on conflict do nothing', [USERS[1].email]))
+  try {
+    await page.goto('/profile')
+    await page.getByRole('link', { name: 'Owner dashboard' }).click()
+    await page.waitForURL('**/admin')
+    await expect(page.getByRole('heading', { name: 'Owner dashboard' })).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Nightly points update')).toBeVisible()
+    await expect(page.getByText('Recent browser errors')).toBeVisible()
+  } finally {
+    await withDb((c) => c.query('delete from public.app_admins where user_id in (select id from auth.users where email = $1)', [USERS[1].email]))
+  }
+})

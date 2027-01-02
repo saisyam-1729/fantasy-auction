@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { pushConfigured, sendOnce, serviceClient } from '@/lib/push'
+import { sendOnce, serviceClient } from '@/lib/push'
 import { auctionLiveMessage, outbidMessage, wishlistLotMessage, wonMessage } from '@/lib/pushMessages'
 import { eventForInventory } from '@/lib/events'
 import { formatMoney } from '@/lib/money'
@@ -19,7 +19,6 @@ type Member = { id: string; user_id: string; display_name: string | null; userna
  * from what the caller says, and each message is sent at most once.
  */
 export async function POST(request: NextRequest) {
-  if (!pushConfigured()) return NextResponse.json({ sent: 0, reason: 'push is not configured' })
   let roomId = ''
   let event = ''
   try {

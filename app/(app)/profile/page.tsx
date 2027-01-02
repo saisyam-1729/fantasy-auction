@@ -12,9 +12,11 @@ import { ordinal } from '@/lib/draft'
 import { formatMoney } from '@/lib/money'
 import { useFestiveLook } from '@/components/season/Festive'
 import { FESTIVE_UNTIL } from '@/lib/season'
-import { bestBuys, pointsPerCrore, profileStats, topPlayers, type MyPlayer, type RoomRecord } from '@/lib/profile'
+import { bestBuys, bestTrade, careerPoints, pointsPerCrore, profileStats, topPlayers, type MyPlayer, type MyTrade, type RoomRecord } from '@/lib/profile'
+import { leagueHistory } from '@/lib/leagueHistory'
+import type { LeagueStandings } from '@/lib/leagues'
 
-type Loaded = { records: RoomRecord[]; players: MyPlayer[] }
+type Loaded = { records: RoomRecord[]; players: MyPlayer[]; trades?: MyTrade[]; leagueTitles?: number }
 
 /** Your record: every room you have played, how you finished, and your best players and buys. */
 export default function ProfilePage() {
@@ -24,6 +26,14 @@ export default function ProfilePage() {
   const [failed, setFailed] = useCachedState<boolean>(`profile:${user.id}:failed`, false)
   const [attempt, setAttempt] = useState(0)
   const festive = useFestiveLook()
+  const [isOwner, setIsOwner] = useState(false)
+  useEffect(() => {
+    let live = true
+    void supabase.rpc('is_app_admin').then(({ data: v }) => live && setIsOwner(v === true))
+    return () => {
+      live = false
+    }
+  }, [supabase])
 
   useEffect(() => {
     let live = true
@@ -99,7 +109,16 @@ export default function ProfilePage() {
       }
 
       records.sort((a, b) => (b.at ?? '').localeCompare(a.at ?? ''))
-      if (live) setData({ records, players })
+      // trades and league titles (best effort: the page works without them)
+      const trades = ((await supabase.rpc('my_trades')).data ?? []) as MyTrade[]
+      let leagueTitles = 0
+      const { data: leagues } = await supabase.rpc('my_leagues')
+      const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10)
+      for (const l of (leagues ?? []) as { id: string }[]) {
+        const { data: st } = await supabase.rpc('league_standings', { p_league_id: l.id })
+        if (st) leagueTitles += leagueHistory(st as LeagueStandings, today).allTime.find((r) => r.user_id === user.id)?.titles ?? 0
+      }
+      if (live) setData({ records, players, trades, leagueTitles })
     })()
     return () => {
       live = false
@@ -115,6 +134,7 @@ export default function ProfilePage() {
   const stats = data ? profileStats(data.records) : null
   const top = data ? topPlayers(data.players) : []
   const buys = data ? bestBuys(data.players) : []
+  const trade = data ? bestTrade(data.trades ?? []) : null
   const since = user.created_at ? new Date(user.created_at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : null
 
   return (
@@ -123,9 +143,16 @@ export default function ProfilePage() {
         title={username}
         subtitle={[user.email, since && `Playing since ${since}`].filter(Boolean).join(' · ')}
         actions={
-          <Button tone="ghost" onClick={() => void logout()}>
-            Log out
-          </Button>
+          <>
+            {isOwner && (
+              <Link href="/admin" className={linkButtonClass}>
+                Owner dashboard
+              </Link>
+            )}
+            <Button tone="ghost" onClick={() => void logout()}>
+              Log out
+            </Button>
+          </>
         }
       />
 
@@ -166,6 +193,9 @@ export default function ProfilePage() {
             <Tile label="Titles" value={String(stats.titles)} accent={stats.titles > 0} />
             <Tile label="Podiums" value={String(stats.podiums)} />
             <Tile label="Best finish" value={stats.best ? `${ordinal(stats.best.rank)}` : '–'} hint={stats.best ? `of ${stats.best.teams} · ${stats.best.name}` : 'Nothing ranked yet'} />
+            <Tile label="Career points" value={formatPoints(careerPoints(data.records))} hint="Across every ranked room" />
+            <Tile label="League titles" value={String(data.leagueTitles ?? 0)} accent={(data.leagueTitles ?? 0) > 0} hint="Season wins in your leagues" />
+            <Tile label="Trades" value={String(data.trades?.length ?? 0)} hint={trade ? `Best: +${formatPoints(trade.gain)} pts` : 'Accepted swaps'} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -219,6 +249,19 @@ export default function ProfilePage() {
                   </ol>
                 )}
               </Card>
+
+              {trade && (
+                <Card as="section">
+                  <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-400">Best trade</h2>
+                  <p className="text-sm text-white">
+                    <span className="text-emerald-300">+ {trade.got}</span> <span className="text-slate-400">for</span> <span className="text-red-300">− {trade.gave}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {trade.room_name} · since the swap {formatPoints(trade.got_points)} v {formatPoints(trade.gave_points)} pts
+                  </p>
+                  <p className="mt-2 font-display text-2xl font-bold text-emerald-300 tnum">+{formatPoints(trade.gain)} pts</p>
+                </Card>
+              )}
 
               {buys.length > 0 && (
                 <Card as="section">

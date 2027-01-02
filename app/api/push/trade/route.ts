@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { pushConfigured, sendOnce, serviceClient } from '@/lib/push'
+import { sendOnce, serviceClient } from '@/lib/push'
 import { tradeMessage } from '@/lib/pushMessages'
 import { teamLabel } from '@/lib/draft'
 
@@ -12,7 +12,6 @@ export const dynamic = 'force-dynamic'
  * notifies the other team, once per trade and outcome.
  */
 export async function POST(request: NextRequest) {
-  if (!pushConfigured()) return NextResponse.json({ sent: 0, reason: 'push is not configured' })
   let tradeId = 0
   let event = ''
   try {

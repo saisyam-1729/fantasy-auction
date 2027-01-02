@@ -23,7 +23,7 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
   }
   try {
     await q('begin')
-    for (const f of ['draft.sql', 'fantasy_points.sql', 'draft_extras.sql', 'draft_teams.sql', 'squad_rules.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
+    for (const f of ['draft.sql', 'fantasy_points.sql', 'draft_extras.sql', 'draft_teams.sql', 'squad_rules.sql', 'auction_fantasy.sql', 'points_catchup.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
 
     const pool = 'TESTFP_' + u().slice(0, 8)
     const P = []
@@ -94,6 +94,18 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
     r = await call(U[0], 'select public.draft_leaderboard($1)', [D])
     const after = Object.fromEntries(r.v.rows.map((x) => [x.username, Number(x.points)]))
     rec('only points scored after the reset count', after.m0 === 10 && after.m2 === 7 && after.m1 === 0, JSON.stringify(after))
+
+    // ---- missed nights: three days later, the two days in between are copied from the last one
+    const d0 = (await q('select public._points_day()::text d')).rows[0].d
+    await q(`select set_config('app.points_day', ($1::date + 3)::text, true)`, [d0])
+    r = await call(null, 'select public.fill_missed_points_days($1)', [pool])
+    const gap = (await q(`select day::text d, sum(points)::int pts from player_points_daily where player_id = any($1) and day > $2::date group by 1 order by 1`, [P, d0])).rows
+    const base0 = (await q('select sum(points)::int pts from player_points_daily where player_id = any($1) and day = $2::date', [P, d0])).rows[0].pts
+    const st = (await q('select count(*)::int n from draft_standings_daily where draft_id=$1 and day > $2::date', [D, d0])).rows[0].n
+    rec('missed days are filled with the last numbers, up to yesterday', r.v === 2 && gap.length === 2 && gap.every((g) => g.pts === base0) && st === 6, JSON.stringify({ filled: r.v, gap, base0, st }))
+    r = await call(null, 'select public.fill_missed_points_days($1)', [pool])
+    rec('filling again changes nothing', r.v === 0, String(r.v))
+    await q(`select set_config('app.points_day', '', true)`)
 
     const src = (await q(`select url from fantasy_sources where pool='ILT20_2026'`)).rows[0]
     rec('ILT20 points source is configured', /statz\.ai/.test(src?.url || ''), src?.url)

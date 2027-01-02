@@ -24,9 +24,12 @@ function readOff(): boolean {
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(EVENT, onChange)
   window.addEventListener('storage', onChange)
+  // look at the clock again now and then, so a page left open past the last day switches back
+  const timer = window.setInterval(onChange, 60_000)
   return () => {
     window.removeEventListener(EVENT, onChange)
     window.removeEventListener('storage', onChange)
+    window.clearInterval(timer)
   }
 }
 

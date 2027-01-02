@@ -45,3 +45,18 @@ describe('results', () => {
     expect(resultsCsv(insights)).toContain('"Bo ""B""","Cheap","BOWL","30000000","2000000"')
   })
 })
+
+describe('results with a team that has no display name', () => {
+  it('uses the username instead of crashing', () => {
+    const named = computeInsights({
+      users: [
+        { id: 'A', display_name: null, username: 'ann', budget: 100 * CR, spent: 0 },
+        { id: 'B', display_name: '', username: null, budget: 100 * CR, spent: 0 },
+      ],
+      players: [],
+      minSquad: 1,
+      maxSquad: 2,
+    })
+    expect(computeResults(named).standings.map((s) => s.name).sort()).toEqual(['Team', 'ann'])
+  })
+})

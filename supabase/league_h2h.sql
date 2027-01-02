@@ -6,6 +6,37 @@
 -- The pairings and the win-loss table are worked out in the app (lib/h2h.ts) from this,
 -- so the schedule rule lives in one place.
 -- =============================================================================
+-- The owner may pick the Monday the playoffs start (lib/h2h.ts h2hPlayoffs): regular weeks stop there.
+ALTER TABLE public.leagues ADD COLUMN IF NOT EXISTS playoffs_start date;
+
+CREATE OR REPLACE FUNCTION public.set_league_playoffs(p_league_id uuid, p_start date)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_this_monday date := date_trunc('week', (now() AT TIME ZONE 'Asia/Kolkata'))::date;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.leagues WHERE id = p_league_id AND owner_id = auth.uid()) THEN
+    RAISE EXCEPTION 'Only the league owner can set the playoffs';
+  END IF;
+  IF p_start IS NOT NULL AND extract(isodow FROM p_start) <> 1 THEN
+    RAISE EXCEPTION 'Playoffs start on a Monday';
+  END IF;
+  IF p_start IS NOT NULL AND p_start < v_this_monday
+     AND p_start IS DISTINCT FROM (SELECT playoffs_start FROM public.leagues WHERE id = p_league_id) THEN
+    RAISE EXCEPTION 'Pick this week or a later one';
+  END IF;
+  UPDATE public.leagues SET playoffs_start = p_start WHERE id = p_league_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.set_league_playoffs(uuid, date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.set_league_playoffs(uuid, date) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.league_weekly_points(p_league_id uuid)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -23,6 +54,7 @@ BEGIN
 
   RETURN jsonb_build_object(
     'created_at', (SELECT created_at FROM public.leagues WHERE id = p_league_id),
+    'playoffs_start', (SELECT playoffs_start FROM public.leagues WHERE id = p_league_id),
     'latest_day', (
       SELECT max(day) FROM (
         SELECT s.day FROM public.league_rooms lr JOIN public.draft_standings_daily s ON lr.kind = 'draft' AND s.draft_id = lr.room_id WHERE lr.league_id = p_league_id

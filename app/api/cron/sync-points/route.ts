@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { PoolPlayer } from '@/lib/fantasyPoints'
 import { collectPoints, type PointsSource } from '@/lib/pointsSources'
 import { fetchFixtures } from '@/lib/fixtures'
-import { pushConfigured, sendOnce } from '@/lib/push'
+import { sendOnce } from '@/lib/push'
 import { recapMessage, waiverMessage } from '@/lib/pushMessages'
 import { eventForInventory, poolLabel } from '@/lib/events'
 
@@ -75,6 +75,10 @@ export async function GET(request: NextRequest) {
         baseline,
         { rows: last?.[0]?.source_rows ?? null, total: (totals ?? []).reduce((s, t) => s + Number(t.points), 0) }
       )
+      // nights the job missed get yesterday's numbers copied in, so movement has no holes
+      const { data: filled, error: fillError } = await db.rpc('fill_missed_points_days', { p_pool: src.pool })
+      if (fillError) console.error('[sync-points] catch-up failed:', fillError.message)
+      else if (Number(filled) > 0) console.warn(`[sync-points] ${src.pool}: filled ${filled} missed day(s)`)
       const { data: saved, error: saveError } = await db.rpc('sync_player_points', {
         p_pool: src.pool,
         p_rows: matched,
@@ -114,7 +118,8 @@ export async function GET(request: NextRequest) {
       }
       // notifications (best effort too): the daily recap and any waiver decisions
       let pushes: number | string = 0
-      if (pushConfigured()) {
+      // alerts: pushed when push is set up, and always kept in each person's inbox
+      {
         try {
           pushes = await sendDailyPushes(db, src.pool)
         } catch (e) {

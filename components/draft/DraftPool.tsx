@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { StatusBadge } from '@/components/players/StatusBadge'
+import type { PlayerStatus } from '@/lib/playerStatus'
 import PlayerAvatar from '@/components/room/PlayerAvatar'
 import { formatPoints } from '@/lib/fantasyPoints'
 import { Segmented, cx } from '@/components/ui'
@@ -32,6 +34,7 @@ export default function DraftPool({
   points,
   pickCheck,
   onOpen,
+  marks,
 }: {
   players: DraftPoolPlayer[]
   /** player id -> member who picked them */
@@ -49,6 +52,8 @@ export default function DraftPool({
   pickCheck?: (player: DraftPoolPlayer) => string | null
   /** Open the player's profile. */
   onOpen?: (player: DraftPoolPlayer) => void
+  /** injured / unavailable marks by player id (as text) */
+  marks?: Map<string, PlayerStatus>
 }) {
   const [mode, setMode] = useState<'all' | 'list'>('all')
   const [query, setQuery] = useState('')
@@ -163,6 +168,7 @@ export default function DraftPool({
                   <span className="block text-sm font-semibold text-white truncate">
                     {p.player_name}
                     {p.captain && <span className="ml-2 text-[10px] font-bold uppercase text-amber-300">{p.captain === 'Captain' ? 'C' : 'VC'}</span>}
+                    <StatusBadge mark={marks?.get(String(p.id))} className="ml-2" />
                   </span>
                   <span className="block text-xs text-slate-400 truncate">
                     {p.team}

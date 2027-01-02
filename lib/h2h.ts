@@ -13,6 +13,8 @@ export type WeeklyPointsData = {
   latest_day: string | null
   members: { user_id: string; username: string; joined_at: string }[]
   weeks: { week: string; user_id: string; points: number }[]
+  /** Monday the playoffs start (set by the league owner), or null: regular weeks stop there. */
+  playoffs_start?: string | null
 }
 
 export type Matchup = { a: string; b: string | null; aPoints: number; bPoints: number; winner: string | null | 'tie' }
@@ -51,7 +53,8 @@ export function roundRobin(ids: string[], round: number): [string, string | null
 export function h2hSeason(data: WeeklyPointsData, today: string): { weeks: H2HWeek[]; table: H2HRow[] } {
   const pts = new Map<string, number>()
   for (const w of data.weeks) pts.set(`${w.week}|${w.user_id}`, Number(w.points))
-  const weekDays = [...new Set(data.weeks.map((w) => w.week))].sort()
+  const cutoff = data.playoffs_start ?? null
+  const weekDays = [...new Set(data.weeks.map((w) => w.week))].filter((w) => !cutoff || w < cutoff).sort()
   const names = new Map(data.members.map((m) => [m.user_id, m.username]))
   const table = new Map<string, H2HRow>(data.members.map((m) => [m.user_id, { user_id: m.user_id, username: m.username, won: 0, lost: 0, tied: 0, pointsFor: 0, pointsAgainst: 0 }]))
   if (weekDays.length === 0) return { weeks: [], table: [...table.values()] }
@@ -95,4 +98,55 @@ export function h2hSeason(data: WeeklyPointsData, today: string): { weeks: H2HWe
   }
   const rows = [...table.values()].sort((x, y) => y.won + y.tied / 2 - (x.won + x.tied / 2) || y.pointsFor - x.pointsFor || (names.get(x.user_id) ?? '').localeCompare(names.get(y.user_id) ?? ''))
   return { weeks: weeks.reverse(), table: rows }
+}
+
+export type PlayoffGame = { round: 'semi' | 'final' | 'third'; a: string; b: string; aPoints: number; bPoints: number; winner: string | null }
+export type Playoffs = {
+  semisWeek: string | null
+  finalWeek: string
+  games: PlayoffGame[]
+  /** set once the final week is over */
+  champion: string | null
+}
+
+const addWeeks = (week: string, n: number) => new Date(utc(week) + n * 7 * DAY).toISOString().slice(0, 10)
+
+/**
+ * Playoffs after the regular weeks: with four or more members, semi-finals in the playoff week
+ * (1st v 4th, 2nd v 3rd by the regular table), then the final and a third-place game the week
+ * after. With two or three members, the top two meet in a final in the playoff week. A game's
+ * winner is known once its week is over; a tie goes to the higher seed.
+ */
+export function h2hPlayoffs(data: WeeklyPointsData, table: H2HRow[], today: string): Playoffs | null {
+  const start = data.playoffs_start
+  if (!start || table.length < 2) return null
+  const pts = (week: string, id: string) => Number(data.weeks.find((w) => w.week === week && w.user_id === id)?.points ?? 0)
+  const over = (week: string) => week < mondayOf(today)
+  const game = (round: PlayoffGame['round'], week: string, a: string, b: string): PlayoffGame => {
+    // a is the higher seed
+    const aPoints = pts(week, a)
+    const bPoints = pts(week, b)
+    return { round, a, b, aPoints, bPoints, winner: over(week) ? (bPoints > aPoints ? b : a) : null }
+  }
+  const seeds = table.map((r) => r.user_id)
+  if (seeds.length < 4) {
+    const f = game('final', start, seeds[0], seeds[1])
+    return { semisWeek: null, finalWeek: start, games: [f], champion: f.winner }
+  }
+  const s1 = game('semi', start, seeds[0], seeds[3])
+  const s2 = game('semi', start, seeds[1], seeds[2])
+  const finalWeek = addWeeks(start, 1)
+  const games = [s1, s2]
+  let champion: string | null = null
+  if (s1.winner && s2.winner) {
+    const seedOf = (id: string) => seeds.indexOf(id)
+    const [fa, fb] = [s1.winner, s2.winner].sort((x, y) => seedOf(x) - seedOf(y))
+    const loser1 = s1.winner === s1.a ? s1.b : s1.a
+    const loser2 = s2.winner === s2.a ? s2.b : s2.a
+    const [ta, tb] = [loser1, loser2].sort((x, y) => seedOf(x) - seedOf(y))
+    const f = game('final', finalWeek, fa, fb)
+    games.push(f, game('third', finalWeek, ta, tb))
+    champion = f.winner
+  }
+  return { semisWeek: start, finalWeek, games, champion }
 }

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { pushConfigured, sendOnce, serviceClient } from '@/lib/push'
+import { sendOnce, serviceClient } from '@/lib/push'
 import { mentionMessage } from '@/lib/pushMessages'
 
 export const dynamic = 'force-dynamic'
@@ -11,7 +11,6 @@ export const dynamic = 'force-dynamic'
  * rooms follow the "Auction alerts" switch; in drafts, "It's my pick".
  */
 export async function POST(request: NextRequest) {
-  if (!pushConfigured()) return NextResponse.json({ sent: 0, reason: 'push is not configured' })
   let messageId = 0
   try {
     messageId = Number(((await request.json()) as { messageId?: unknown }).messageId)

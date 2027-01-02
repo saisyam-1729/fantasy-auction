@@ -23,13 +23,20 @@ const PAGES: [string, string][] = [
 ]
 
 async function audit(page: Page, name: string): Promise<string[]> {
-  await page.waitForLoadState('networkidle').catch(() => {})
-  await page.waitForTimeout(500)
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    // falling snow is decoration, hidden from screen readers
-    .exclude('.snowfall')
-    .analyze()
+  const run = async () => {
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await page.waitForTimeout(500)
+    return new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      // falling snow is decoration, hidden from screen readers
+      .exclude('.snowfall')
+      .analyze()
+  }
+  // the dev server sometimes reloads a page right after compiling it: check again once it settles
+  const { violations } = await run().catch((e: Error) => {
+    if (!/Execution context was destroyed|navigation/.test(e.message)) throw e
+    return run()
+  })
   const lines = violations.map(
     (v) => `${name}: [${v.impact}] ${v.id} - ${v.help} (${v.nodes.length}x) e.g. ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`
   )

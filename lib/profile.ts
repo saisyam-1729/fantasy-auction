@@ -74,3 +74,20 @@ export function bestBuys(list: MyPlayer[], n = 3): MyPlayer[] {
     .sort((a, b) => (pointsPerCrore(b) ?? 0) - (pointsPerCrore(a) ?? 0))
     .slice(0, n)
 }
+
+export type MyTrade = { kind: 'draft' | 'auction'; room_name: string; got: string | null; gave: string | null; got_points: number; gave_points: number; decided_at: string }
+
+/** Your best trade so far: the swap where the player you got has outscored the one you gave most since. */
+export function bestTrade(trades: MyTrade[]): (MyTrade & { gain: number }) | null {
+  let best: (MyTrade & { gain: number }) | null = null
+  for (const t of trades) {
+    const gain = Number(t.got_points) - Number(t.gave_points)
+    if (gain > 0 && (!best || gain > best.gain)) best = { ...t, gain }
+  }
+  return best
+}
+
+/** Career fantasy points: the sum of your points in every room that has a table. */
+export function careerPoints(records: RoomRecord[]): number {
+  return records.reduce((t, r) => t + (r.points != null ? Number(r.points) : 0), 0)
+}

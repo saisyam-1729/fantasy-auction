@@ -59,6 +59,18 @@ test('auction trades: host switches on, offer, accept, players swap', async ({ b
     const ownerOf = (n: string) => owners.find((o) => o.player_name === n)?.username
     expect(ownerOf(aGives)).toBe(b.user.username)
     expect(ownerOf(bGives)).toBe(a.user.username)
+
+    // ---- the host marks a player injured; the other member sees the badge
+    for (const p of [a, b]) {
+      await p.page.goto(`/room/${roomId}`)
+      await p.page.getByRole('button', { name: 'All Players' }).click()
+    }
+    await a.page.getByRole('button', { name: new RegExp(`^${names[2]}`) }).first().click()
+    await a.page.getByLabel('Availability note').fill('hamstring')
+    await a.page.getByRole('button', { name: 'Injured', exact: true }).click()
+    await expect(a.page.getByRole('button', { name: 'Fit again' })).toBeVisible()
+    await a.page.keyboard.press('Escape')
+    await expect(b.page.getByText('✚ Injured').first()).toBeVisible({ timeout: 10_000 })
   } finally {
     await closeAll(players)
   }

@@ -20,7 +20,7 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
   }
   try {
     await q('begin')
-    for (const f of ['auction_fantasy.sql', 'auction_trades.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
+    for (const f of ['auction_fantasy.sql', 'auction_trades.sql', 'career.sql']) await q(fs.readFileSync(path.join(__dirname, '..', '..', 'supabase', f), 'utf8'))
 
     // an event list with four players, each with season points
     const TYPE = 'TESTAT_' + u().slice(0, 6)
@@ -66,6 +66,8 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
     rec('a pending trade is visible to the two teams only', (await visible(U[1])) === 1 && (await visible(U[2])) === 0)
     r = await call(U[0], 'select public.auction_respond_trade($1,true)', [T]); rec('the proposer cannot accept their own offer', /Only the team that was offered/.test(r.err || ''), r.err)
 
+    // the nightly snapshot before the trade, for "points since the trade"
+    await q(`insert into player_points_daily(player_id, day, points) select player_id, (now() at time zone 'Asia/Kolkata')::date, points from player_points where pool = $1 on conflict do nothing`, [TYPE])
     r = await call(U[1], 'select public.auction_respond_trade($1,true)', [T]); rec('the other team accepts', !r.err, r.err)
     const owner = async (lot) => (await q('select room_user_id from user_squads where player_id=$1', [lot])).rows[0].room_user_id
     const soldTo = async (lot) => (await q('select sold_to_user_id from room_players where id=$1', [lot])).rows[0].sold_to_user_id
@@ -78,6 +80,11 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
     s = await standings()
     rec('incoming players count only from the swap', s[RU[0]] === 55 && s[RU[1]] === 40, JSON.stringify(s))
     rec('an accepted trade is visible to the whole room', (await visible(U[2])) === 1)
+    await as(U[0])
+    const mine = (await q('select got, gave, got_points::int gp, gave_points::int vp from public.my_trades()')).rows
+    rec('my_trades shows who I got and gave, with points since the trade', mine.length === 1 && mine[0].got === 'P2' && mine[0].gave === 'P0' && mine[0].gp === 5 && mine[0].vp === 30, JSON.stringify(mine))
+    await as(U[2])
+    rec('my_trades is empty for someone not in the trade', (await q('select count(*)::int n from public.my_trades()')).rows[0].n === 0)
 
     r = await call(U[0], 'select public.auction_propose_trade($1,$2,$3)', [room, LOTS[1], LOTS[3]]); const T2 = r.v
     r = await call(U[1], 'select public.auction_cancel_trade($1)', [T2]); rec('only the proposer can cancel', /Only the team that proposed/.test(r.err || ''), r.err)

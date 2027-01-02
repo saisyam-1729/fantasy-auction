@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import InboxBell from '@/components/shell/InboxBell'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
@@ -111,6 +112,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
           <span className="flex-1 md:hidden" />
+          {session && <InboxBell supabase={session.supabase} userId={session.user.id} />}
           {session && (
             <Link
               href="/profile"

@@ -1,6 +1,8 @@
 'use client'
 
 import { formatMoney } from '@/lib/money'
+import { StatusBadge } from '@/components/players/StatusBadge'
+import type { PlayerStatus } from '@/lib/playerStatus'
 import PlayerAvatar from './PlayerAvatar'
 import { purseLock } from '@/lib/purse'
 import type { Player, RoomUser } from '@/lib/roomTypes'
@@ -17,6 +19,7 @@ export default function PlayersTab({
   onOpen,
   wish,
   onToggleWish,
+  marks,
 }: {
   allPlayers: Player[]
   currentUser: RoomUser | null
@@ -31,6 +34,8 @@ export default function PlayersTab({
   /** Your starred players (room_players ids) and how to star one. */
   wish?: Set<string>
   onToggleWish?: (p: Player) => void
+  /** injured / unavailable marks by lot id */
+  marks?: Map<string, PlayerStatus>
 }) {
   return (
     <div className="bg-slate-900 border border-white/10 rounded-2xl p-4 sm:p-8">
@@ -113,6 +118,7 @@ export default function PlayersTab({
                   >
                     <PlayerAvatar src={player.image_url} name={player.player_name} team={player.team} size={32} className="w-8 h-8 rounded-full" />
                     <span className="text-white">{player.player_name}</span>
+                    <StatusBadge mark={marks?.get(player.id)} />
                     <span className="sr-only">, open profile</span>
                   </button>
                   </div>

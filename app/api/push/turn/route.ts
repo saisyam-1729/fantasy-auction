@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { pushConfigured, sendOnce, serviceClient } from '@/lib/push'
+import { sendOnce, serviceClient } from '@/lib/push'
 import { turnMessage } from '@/lib/pushMessages'
 import { memberOnClock, type DraftMember } from '@/lib/draft'
 import { poolLabel } from '@/lib/events'
@@ -13,7 +13,6 @@ export const dynamic = 'force-dynamic'
  * clock now and notifies them, at most once per pick, and never the caller themselves.
  */
 export async function POST(request: NextRequest) {
-  if (!pushConfigured()) return NextResponse.json({ sent: 0, reason: 'push is not configured' })
   let draftId = ''
   try {
     draftId = String(((await request.json()) as { draftId?: unknown }).draftId ?? '')

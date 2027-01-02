@@ -7,7 +7,9 @@ export const INSIGHT_ROLES: InsightRole[] = ['WK', 'BAT', 'ALL', 'BOWL']
 
 export type InsightUser = {
   id: string
-  display_name: string
+  /** may be missing on older rows: the team then shows as its username */
+  display_name: string | null
+  username?: string | null
   budget: number
   spent: number
 }
@@ -232,7 +234,7 @@ export function computeInsights(args: {
 
     const base = {
       userId: u.id,
-      name: u.display_name,
+      name: u.display_name || u.username || 'Team',
       budget: u.budget,
       spent: u.spent,
       remaining: lock.remaining,

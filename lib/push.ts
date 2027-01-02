@@ -31,9 +31,13 @@ type Target = { user_id: string; endpoint: string; p256dh: string; auth: string 
 
 /**
  * Send `payload` to the devices of `userId` that want `kind`, once per `key` (so a retried
- * request or a second screen never sends it twice). Returns how many devices were reached.
+ * request or a second screen never sends it twice), and keep it in their inbox. Returns how
+ * many devices were reached.
  */
 export async function sendOnce(db: SupabaseClient, userId: string, kind: PushKind, key: string, payload: PushPayload): Promise<number> {
+  // every alert also goes to the person's inbox (the bell), push or not
+  const { error: inboxError } = await db.rpc('inbox_add', { p_user_id: userId, p_kind: kind, p_key: key, p_title: payload.title, p_body: payload.body, p_url: payload.url ?? null })
+  if (inboxError) console.error('[inbox] add failed', inboxError.message)
   if (!pushConfigured()) return 0
   const { data: targets } = await db.rpc('push_targets', { p_user_ids: [userId], p_kind: kind })
   if (!targets || (targets as Target[]).length === 0) return 0

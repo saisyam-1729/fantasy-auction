@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createLimiter, sanitizeReport } from '@/lib/errorLog'
+import { serviceClient } from '@/lib/push'
 
 // Best effort per server instance: 20 reports a minute per caller.
 const allow = createLimiter(20, 60_000)
 
 /**
  * Receives browser errors and writes them to the server log, so they show up
- * under Logs in the Vercel dashboard. Nothing is stored. Reports are size-capped,
+ * under Logs in the Vercel dashboard, and keeps the latest 500 (message, path, stack;
+ * no user or browser details) for the owner dashboard. Reports are size-capped,
  * stripped of query strings, and rate limited.
  */
 export async function POST(request: NextRequest) {
@@ -26,5 +28,10 @@ export async function POST(request: NextRequest) {
   if (!report) return new NextResponse(null, { status: 400 })
 
   console.error('[client-error]', JSON.stringify(report))
+  const db = serviceClient()
+  if (db) {
+    const { error } = await db.rpc('app_error_add', { p_message: report.message, p_path: report.path, p_source: report.source, p_stack: report.stack ?? null })
+    if (error) console.error('[client-error] not stored', error.message)
+  }
   return new NextResponse(null, { status: 204 })
 }

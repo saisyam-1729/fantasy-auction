@@ -8,6 +8,7 @@ import { Badge, Button, Card, PageHeader, cx, Skeleton } from '@/components/ui'
 import { poolLabel, eventForInventory } from '@/lib/events'
 import { formatPoints } from '@/lib/fantasyPoints'
 import HeadToHead from '@/components/leagues/HeadToHead'
+import LeagueHistory from '@/components/leagues/LeagueHistory'
 import { shareOrCopy } from '@/lib/share'
 import { champions, leagueInviteText, scoringText, type LeagueStandings } from '@/lib/leagues'
 
@@ -132,6 +133,7 @@ export default function LeaguePage() {
           <h2 className="mb-3 text-lg font-bold text-white">Table</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
+              <caption className="sr-only">League table</caption>
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-slate-400">
                   <th className="py-1 pr-2">#</th>
@@ -196,7 +198,8 @@ export default function LeaguePage() {
         </Card>
       </div>
 
-      <HeadToHead supabase={supabase} leagueId={id} userId={user.id} reloadKey={data.rooms.length} />
+      <HeadToHead supabase={supabase} leagueId={id} userId={user.id} reloadKey={data.rooms.length} isOwner={data.league.owner_id === user.id} />
+      <LeagueHistory supabase={supabase} standings={data} userId={user.id} />
 
       <h2 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-slate-400">Rooms</h2>
       {data.rooms.length === 0 ? (

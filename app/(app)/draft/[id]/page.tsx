@@ -31,6 +31,7 @@ import { useTurnSound } from '@/hooks/useTurnSound'
 import { useWakeLock } from '@/hooks/useWakeLock'
 import { notifyTrade, notifyTurn } from '@/lib/pushClient'
 import RoomChat, { chatHandles } from '@/components/room/RoomChat'
+import { usePlayerStatus } from '@/lib/playerStatus'
 
 /** Poll this often only while live updates are down; otherwise a slow safety refresh. */
 const FALLBACK_POLL_MS = 4000
@@ -184,6 +185,7 @@ export default function DraftRoomPage() {
   }, [supabase, id, refresh])
 
   const me = members.find((m) => m.user_id === user.id) ?? null
+  const playerStatus = usePlayerStatus(supabase, 'draft', id)
   const onClock = room?.status === 'DRAFTING' ? memberOnClock(members, picks.length) : null
   const myTurn = Boolean(onClock && me && onClock.id === me.id)
 
@@ -289,6 +291,8 @@ export default function DraftRoomPage() {
     <>
     <ConnectionBanner state={connection} what="the draft" />
     <DraftRoomView
+      marks={playerStatus.marks}
+      onSetStatus={(pid, s, note) => playerStatus.set(String(pid), s, note)}
       room={room}
       members={members}
       picks={picks}

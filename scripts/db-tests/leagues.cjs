@@ -76,6 +76,13 @@ const rec = (n, ok, d) => { results.push(ok); console.log((ok ? 'PASS ' : 'FAIL 
       JSON.stringify(wk.weeks))
     rec('weekly points list the members and the latest update', wk.members.length === 4 && wk.latest_day === '2026-12-15')
     r = await call(U[3], 'select public.league_weekly_points($1)', [L.id]); rec('an outsider cannot read the weekly points', /not in this league/.test(r.err || ''), r.err)
+    const monday = (await q(`select (date_trunc('week', now() at time zone 'Asia/Kolkata')::date + 7)::text d`)).rows[0].d
+    r = await call(U[1], 'select public.set_league_playoffs($1,$2::date)', [L.id, monday]); rec('only the owner sets the playoffs', /Only the league owner/.test(r.err || ''), r.err)
+    r = await call(U[0], `select public.set_league_playoffs($1,($2::date + 1))`, [L.id, monday]); rec('playoffs start on a Monday', /Monday/.test(r.err || ''), r.err)
+    r = await call(U[0], `select public.set_league_playoffs($1,($2::date - 28))`, [L.id, monday]); rec('playoffs cannot start in the past', /this week or a later/.test(r.err || ''), r.err)
+    r = await call(U[0], 'select public.set_league_playoffs($1,$2::date)', [L.id, monday])
+    const wk2 = (await call(U[1], 'select public.league_weekly_points($1)', [L.id])).v
+    rec('the owner sets the playoff week and members see it', !r.err && wk2.playoffs_start === monday, r.err || JSON.stringify(wk2.playoffs_start))
     await call(U[1], 'select public.league_attach_room($1,$2,$3)', [L.id, 'draft', D1.id])
     rec('adding twice does nothing more', (await q('select count(*)::int n from league_rooms where league_id=$1', [L.id])).rows[0].n === 1)
 

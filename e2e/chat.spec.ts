@@ -46,7 +46,7 @@ test('chat: mention, react, remove a message; host removes a member', async ({ b
 
     // the host removes c from the room before the auction
     await a.page.getByRole('button', { name: 'Live Auction' }).click()
-    await a.page.getByText('Members and hosts').click()
+    await a.page.getByText('Members and hosts', { exact: true }).click()
     const row = a.page.locator('li', { hasText: c.user.username }).filter({ has: a.page.getByRole('button', { name: 'Remove' }) })
     await row.getByRole('button', { name: 'Remove' }).click()
     await a.page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()

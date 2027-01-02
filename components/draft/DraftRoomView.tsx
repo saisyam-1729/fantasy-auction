@@ -1,6 +1,8 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { StatusBadge, StatusPicker } from '@/components/players/StatusBadge'
+import type { PlayerStatus, PlayerStatusKind } from '@/lib/playerStatus'
 import PlayerSheet from '@/components/players/PlayerSheet'
 import type { PlayerForm } from '@/lib/playerForm'
 import { formatPoints } from '@/lib/fantasyPoints'
@@ -92,6 +94,9 @@ export type DraftRoomViewProps = {
   feed?: FeedItem[]
   /** Season form for the player profile sheet; left out in previews. */
   loadForm?: (playerId: number) => Promise<PlayerForm | null>
+  /** Injured / unavailable marks by player id (as text), and the host's way to set one. */
+  marks?: Map<string, PlayerStatus>
+  onSetStatus?: (playerId: number, status: PlayerStatusKind | null, note: string) => Promise<string | null>
 }
 
 type Tab = 'pool' | 'teams' | 'log'
@@ -104,7 +109,7 @@ type Tab = 'pool' | 'teams' | 'log'
  * Laptop (lg): the pool sits beside the teams; Teams and Picks share the right side.
  * Wide (2xl): pool, teams and the pick feed are all visible at once.
  */
-export default function DraftRoomView({ room, members, picks, pool, userId, busy, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [], trades = [], feed, loadForm }: DraftRoomViewProps) {
+export default function DraftRoomView({ room, members, picks, pool, userId, busy, actions, wishlist, points, secondsLeft = null, sound, captains = [], waivers = [], trades = [], feed, loadForm, marks, onSetStatus }: DraftRoomViewProps) {
   const [sheetId, setSheetId] = useState<number | null>(null)
   const [tab, setTab] = useState<Tab>('pool')
   const [rightTab, setRightTab] = useState<'teams' | 'log'>('teams')
@@ -315,6 +320,8 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
     const pts = points?.get(sheetPlayer.id)
     if (pts != null) sheetFacts.push(['Points in this draft', formatPoints(pts)])
     if (sheetPlayer.captain) sheetFacts.push(['Franchise role', sheetPlayer.captain])
+    const mark = marks?.get(String(sheetPlayer.id))
+    if (mark) sheetFacts.push(['Availability', <span key="a" className="inline-flex items-center gap-2"><StatusBadge mark={mark} />{mark.note}</span>])
     if (sheetPlayer.notes) sheetFacts.push(['Note', sheetPlayer.notes])
   }
   const sheetWished = Boolean(sheetPlayer && wishlist?.ids.includes(sheetPlayer.id))
@@ -333,10 +340,17 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
       }
       onClose={() => setSheetId(null)}
       actions={
-        sheetPlayer && wishlist && !sheetOwner ? (
-          <Button tone={sheetWished ? 'ghost' : 'draft'} className="w-full" onClick={() => wishlist.toggle(sheetPlayer.id)}>
-            {sheetWished ? 'Remove from my list' : 'Add to my list'}
-          </Button>
+        sheetPlayer && ((wishlist && !sheetOwner) || (isHost && onSetStatus)) ? (
+          <div className="space-y-2">
+            {isHost && onSetStatus && (
+              <StatusPicker key={sheetPlayer.id} mark={marks?.get(String(sheetPlayer.id))} onSet={(s, note) => onSetStatus(sheetPlayer.id, s, note)} />
+            )}
+            {wishlist && !sheetOwner && (
+              <Button tone={sheetWished ? 'ghost' : 'draft'} className="w-full" onClick={() => wishlist.toggle(sheetPlayer.id)}>
+                {sheetWished ? 'Remove from my list' : 'Add to my list'}
+              </Button>
+            )}
+          </div>
         ) : undefined
       }
     />
@@ -445,7 +459,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
 
           <Card className="md:col-span-2 xl:col-span-3">
             <h2 className="mb-3 text-lg font-bold text-white">Player pool</h2>
-            <DraftPool players={pool} pickedBy={pickedBy} canPick={false} pickLabel="" busy={false} onPick={() => {}} wishlist={wishlist} points={points} onOpen={(p) => setSheetId(p.id)} />
+            <DraftPool players={pool} pickedBy={pickedBy} canPick={false} pickLabel="" busy={false} onPick={() => {}} wishlist={wishlist} points={points} marks={marks} onOpen={(p) => setSheetId(p.id)} />
           </Card>
         </div>
         {hostTools}
@@ -531,6 +545,7 @@ export default function DraftRoomView({ room, members, picks, pool, userId, busy
       wishlist={wishlist}
       points={points}
       pickCheck={pickCheck}
+      marks={marks}
       onOpen={(p) => setSheetId(p.id)}
     />
   )

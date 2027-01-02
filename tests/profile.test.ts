@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestBuys, pointsPerCrore, profileStats, topPlayers, type MyPlayer, type RoomRecord } from '@/lib/profile'
+import { bestBuys, bestTrade, careerPoints, pointsPerCrore, profileStats, topPlayers, type MyPlayer, type RoomRecord } from '@/lib/profile'
 
 const room = (over: Partial<RoomRecord>): RoomRecord => ({ kind: 'draft', id: 'x', href: '/', name: 'R', event: 'E', rank: null, teams: 4, points: null, at: null, ...over })
 
@@ -46,5 +46,17 @@ describe('bestBuys', () => {
     ])
     expect(buys.map((b) => b.name)).toEqual(['Cheap', 'Star'])
     expect(pointsPerCrore(buys[0])).toBe(120)
+  })
+})
+
+describe('career extras', () => {
+  it('picks the trade that paid off most, ignoring ones that lost', () => {
+    const t = (got: string, gp: number, vp: number) => ({ kind: 'draft' as const, room_name: 'R', got, gave: 'X', got_points: gp, gave_points: vp, decided_at: '2026-12-01' })
+    expect(bestTrade([t('A', 10, 30), t('B', 50, 20), t('C', 40, 0)])?.got).toBe('C')
+    expect(bestTrade([t('A', 10, 30)])).toBeNull()
+  })
+  it('adds up career points from ranked rooms', () => {
+    const r = (points: number | null) => ({ kind: 'draft' as const, id: String(points), href: '', name: '', event: '', rank: points == null ? null : 1, teams: 2, points, at: null })
+    expect(careerPoints([r(100), r(null), r(50.5)])).toBe(150.5)
   })
 })

@@ -28,6 +28,9 @@ import SquadBoards from '@/components/room/SquadBoards'
 import MiniAuctionBar from '@/components/room/MiniAuctionBar'
 import PauseBanner from '@/components/room/PauseBanner'
 import HostManager from '@/components/room/HostManager'
+import HostChecklist from '@/components/room/HostChecklist'
+import { StatusBadge, StatusPicker } from '@/components/players/StatusBadge'
+import { usePlayerStatus } from '@/lib/playerStatus'
 import CloseAuctionDialog from '@/components/room/CloseAuctionDialog'
 import { useHeartbeat } from '@/hooks/useHeartbeat'
 import { buzz, useCallSound } from '@/hooks/useCallSound'
@@ -82,6 +85,7 @@ export default function RoomPage() {
   const [upcomingLots, setUpcomingLots] = useState<Player[]>([])
   /** The lot whose profile sheet is open (a room_players id). */
   const [sheetLotId, setSheetLotId] = useState<string | null>(null)
+  const playerStatus = usePlayerStatus(supabase, 'auction', roomId)
   const [playerSearch, setPlayerSearch] = useState('')
   const [playerStatusFilter, setPlayerStatusFilter] = useState('ALL')
   const [rejoinedActive, setRejoinedActive] = useState(false)
@@ -1312,6 +1316,8 @@ export default function RoomPage() {
           if (live) facts.push(['On the block now', auctionState?.top_bidder_id ? `${formatMoney(auctionState.current_bid)} by ${getTopBidderName()}` : 'No bids yet'])
           else if (lot.status === 'SOLD') facts.push(['Sold', `${formatMoney(lot.sold_price ?? 0)}${lot.sold_to ? ` to ${lot.sold_to}` : ''}`])
           else facts.push(['Status', 'Unsold'])
+          const mark = playerStatus.marks.get(lot.id)
+          if (mark) facts.push(['Availability', `${mark.status === 'out' ? 'Out' : mark.status === 'injured' ? 'Injured' : 'Doubtful'}${mark.note ? `: ${mark.note}` : ''}`])
         }
         return (
           <PlayerSheet
@@ -1319,15 +1325,18 @@ export default function RoomPage() {
             facts={facts}
             load={lot ? async () => parsePlayerForm((await supabase.rpc('auction_player_form', { p_room_player_id: lot.id })).data) : undefined}
             actions={
-              lot && lot.status !== 'SOLD' ? (
-                <button
+              lot && (lot.status !== 'SOLD' || showHostTools) ? (
+                <div className="space-y-2">
+                {showHostTools && <StatusPicker key={lot.id} mark={playerStatus.marks.get(lot.id)} onSet={(s, note) => playerStatus.set(lot.id, s, note)} />}
+                {lot.status !== 'SOLD' && <button
                   type="button"
                   onClick={() => toggleWish(lot.id)}
                   aria-pressed={wish.has(lot.id)}
                   className="w-full rounded-xl border border-amber-300/40 px-4 py-2.5 text-sm font-bold uppercase tracking-wider text-amber-200 hover:bg-amber-300/10"
                 >
                   {wish.has(lot.id) ? '★ On your list (remove)' : '☆ Add to your list'}
-                </button>
+                </button>}
+                </div>
               ) : undefined
             }
             compare={{
@@ -1581,6 +1590,18 @@ export default function RoomPage() {
                   )}
 
                   {showHostTools && (
+                    <HostChecklist
+                      members={allUsers.length}
+                      minPlayers={MIN_PLAYERS_FOR_AUCTION}
+                      ready={allUsers.filter((u) => u.ready_to_start).length}
+                      readyNeeded={readyVotesNeededToStart(allUsers.length)}
+                      hasCohost={allUsers.some((u) => u.is_admin && u.user_id !== ownerUserId)}
+                      squadMin={minSquadSize}
+                      squadMax={maxSquadSize}
+                    />
+                  )}
+
+                  {showHostTools && (
                     <div className="max-w-2xl mx-auto mb-8 rounded-2xl border border-amber-500/40 bg-slate-900/60 p-5 text-left">
                       <h3 className="text-amber-200 font-bold text-sm uppercase tracking-wide mb-3">
                         Lot order & filters (host)
@@ -1827,6 +1848,12 @@ export default function RoomPage() {
                   <h2 className="text-2xl sm:text-4xl font-bold text-white text-center mb-2">
                     {currentPlayer.player_name}
                   </h2>
+                  {playerStatus.marks.get(currentPlayer.id) && (
+                    <p className="mb-2 flex items-center justify-center gap-2 text-sm text-slate-300">
+                      <StatusBadge mark={playerStatus.marks.get(currentPlayer.id)} />
+                      {playerStatus.marks.get(currentPlayer.id)?.note}
+                    </p>
+                  )}
                   <div className="text-center text-slate-300 mb-8">
                     {currentPlayer.team ? `${currentPlayer.team} · ` : ''}
                     {currentPlayer.player_type} • Base: {formatMoney(currentPlayer.base_price)}
@@ -2019,6 +2046,7 @@ export default function RoomPage() {
             statusFilter={playerStatusFilter}
             onStatusFilter={setPlayerStatusFilter}
             onOpen={(p) => setSheetLotId(p.id)}
+            marks={playerStatus.marks}
             wish={wish}
             onToggleWish={(p) => toggleWish(p.id)}
           />
